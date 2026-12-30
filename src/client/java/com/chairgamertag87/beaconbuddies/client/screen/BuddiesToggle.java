@@ -33,7 +33,7 @@ public class BuddiesToggle extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		boolean on = value.getAsBoolean();
 		boolean highlighted = active && (isHovered() || isFocused());
 		setMessage(CommonComponents.optionNameValue(label, on ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF));

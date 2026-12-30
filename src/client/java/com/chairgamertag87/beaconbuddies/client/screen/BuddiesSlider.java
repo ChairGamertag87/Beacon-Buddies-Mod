@@ -33,7 +33,7 @@ public class BuddiesSlider extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		int current = value.getAsInt();
 		Component text = label.apply(current);
 		setMessage(text);

@@ -7,10 +7,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
@@ -79,7 +80,7 @@ final class RenderAccess {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, BeaconBuddies.id("beam_labels"), RenderAccess::extractLabels);
 	}
 
-	private static void submitBeams(LevelSubmitContext context) {
+	private static void submitBeams(LevelRenderContext context) {
 		if (isHudHidden() || isBlinded() || !client.prepareBeams()) {
 			return;
 		}
@@ -90,7 +91,7 @@ final class RenderAccess {
 		}
 	}
 
-	private static void extractLabels(GuiGraphicsExtractor current) {
+	private static void extractLabels(GuiGraphicsExtractor current, DeltaTracker deltaTracker) {
 		if (isHudHidden() || isBlinded()) {
 			return;
 		}

@@ -183,7 +183,7 @@ public class BuddiesSettingsScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics) {
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		int right = panelLeft + panelWidth;
 		BuddiesHud.drawTitleBar(graphics, font, panelLeft, right, panelTop, Component.translatable("beaconbuddies.hud.title"), title);
 		graphics.fill(panelLeft, panelTop + BuddiesHud.TITLE_HEIGHT, right, panelTop + panelHeight, PANEL_BG);
@@ -204,7 +204,7 @@ public class BuddiesSettingsScreen extends Screen {
 		if (showPreview) {
 			drawPreview(graphics, optionsTop + ROW_STEP * OPTION_ROWS);
 		}
-		super.extractRenderState(graphics);
+		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 	}
 
 	private void drawLabel(GuiGraphicsExtractor graphics, Component text, int x, int y, int color) {
