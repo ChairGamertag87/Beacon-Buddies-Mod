@@ -1,0 +1,264 @@
+package com.chairgamertag87.beaconbuddies.server;
+
+import com.chairgamertag87.beaconbuddies.BeaconBuddies;
+import com.chairgamertag87.beaconbuddies.network.BuddyData;
+import com.chairgamertag87.beaconbuddies.network.ChatPayload;
+import com.chairgamertag87.beaconbuddies.network.DeathPayload;
+import com.chairgamertag87.beaconbuddies.network.GroupActionPayload;
+import com.chairgamertag87.beaconbuddies.network.GroupPayload;
+import com.chairgamertag87.beaconbuddies.network.PolicyPayload;
+import com.chairgamertag87.beaconbuddies.network.SyncPayload;
+
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.LevelResource;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+final class ServerLink {
+	private static final int SYNC_TICKS = 10;
+	private static final String GROUPS_FILE = BeaconBuddies.MOD_ID + "-groups.json";
+
+	private final MinecraftServer server;
+	private final ServerConfig config;
+	private final GroupStore store;
+	private final GroupBook groups = new GroupBook();
+	private final DeathBook deaths = new DeathBook();
+	private final Map<UUID, PlayerSession> sessions = new HashMap<>();
+	private int ticks;
+
+	ServerLink(MinecraftServer server, ServerConfig config) {
+		this.server = server;
+		this.config = config;
+		this.store = new GroupStore(server.getWorldPath(LevelResource.ROOT).resolve(GROUPS_FILE));
+		if (hasGroups()) {
+			groups.restore(store.load());
+		}
+	}
+
+	boolean isFor(MinecraftServer server) {
+		return this.server == server;
+	}
+
+	void join(ServerPlayer player) {
+		PlayerSession session = new PlayerSession(player.connection);
+		sessions.put(player.getUUID(), session);
+		welcome(player, session, now());
+	}
+
+	void quit(UUID player, Object connection) {
+		PlayerSession session = sessions.get(player);
+		if (session != null && session.connection == connection) {
+			sessions.remove(player);
+			groups.dropInvitesFrom(player);
+		}
+	}
+
+	void tick() {
+		if (++ticks % SYNC_TICKS == 0) {
+			sync();
+		}
+	}
+
+	void setVisible(ServerPlayer player, boolean visible) {
+		PlayerSession session = sessions.get(player.getUUID());
+		if (session == null) {
+			return;
+		}
+		long now = now();
+		session.setVisible(visible, now);
+		if (!visible) {
+			deaths.remove(player.getUUID());
+			sendBuddies(player, session, List.of(), now);
+			sendDeaths(player, session, now);
+		}
+	}
+
+	void act(ServerPlayer player, GroupActionPayload request) {
+		PlayerSession session = sessions.get(player.getUUID());
+		long now = now();
+		if (!hasGroups() || session == null || !session.isWelcomed() || !session.actions.allow(now)) {
+			return;
+		}
+		boolean groupChanged = switch (request.action()) {
+			case INVITE -> {
+				UUID target = findWelcomed(request.player());
+				if (target != null) {
+					groups.invite(player.getUUID(), player.getScoreboardName(), target, now);
+				}
+				yield false;
+			}
+			case ACCEPT -> {
+				UUID inviter = findWelcomed(request.player());
+				yield inviter != null && groups.accept(player.getUUID(), player.getScoreboardName(), inviter, now);
+			}
+			case KICK -> groups.kick(player.getUUID(), request.player());
+			case LEAVE -> groups.leave(player.getUUID());
+		};
+		if (groupChanged) {
+			store.save(groups.export());
+		}
+		for (ServerPlayer other : server.getPlayerList().getPlayers()) {
+			sendGroup(other, sessions.get(other.getUUID()));
+		}
+	}
+
+	void chat(ServerPlayer sender, String rawText) {
+		PlayerSession session = sessions.get(sender.getUUID());
+		if (!config.enabled || session == null || !session.isVisible()
+				|| hasGroups() && !groups.isInGroup(sender.getUUID()) || !session.chat.allow(now())) {
+			return;
+		}
+		String text = ChatCleaner.clean(rawText);
+		if (text.isEmpty()) {
+			return;
+		}
+		String name = sender.getScoreboardName();
+		BeaconBuddies.LOGGER.info("[Group chat] <{}> {}", name, text);
+		ChatPayload payload = new ChatPayload(sender.getUUID(), name, text);
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			PlayerSession other = sessions.get(player.getUUID());
+			if (other != null && other.isVisible() && areTogether(sender.getUUID(), player.getUUID())) {
+				send(player, payload);
+			}
+		}
+	}
+
+	void die(ServerPlayer player) {
+		PlayerSession session = sessions.get(player.getUUID());
+		if (!config.enabled || !config.deathMarkers || session == null || !isShared(player, session, now())
+				|| player.level().getGameRules().get(GameRules.KEEP_INVENTORY)) {
+			return;
+		}
+		deaths.add(locate(player), now());
+		sync();
+	}
+
+	private void sync() {
+		if (!config.enabled) {
+			return;
+		}
+		long now = now();
+		groups.expireInvites(now);
+		deaths.expire(now);
+		List<ServerPlayer> players = server.getPlayerList().getPlayers();
+		List<BuddyData> shared = new ArrayList<>();
+		for (ServerPlayer player : players) {
+			PlayerSession session = sessions.get(player.getUUID());
+			if (session == null) {
+				continue;
+			}
+			welcome(player, session, now);
+			BuddyData where = locate(player);
+			if (isShared(player, session, now)) {
+				shared.add(where);
+			}
+			if (player.isAlive()) {
+				deaths.removeIfReached(where);
+			}
+		}
+		for (ServerPlayer player : players) {
+			PlayerSession session = sessions.get(player.getUUID());
+			if (session != null && session.isWelcomed()) {
+				sendGroup(player, session);
+				sendBuddies(player, session, shared, now);
+				sendDeaths(player, session, now);
+			}
+		}
+	}
+
+	private void welcome(ServerPlayer player, PlayerSession session, long now) {
+		if (session.isWelcomed() || !ServerPlayNetworking.canSend(player, PolicyPayload.TYPE)) {
+			return;
+		}
+		session.welcome(now);
+		send(player, new PolicyPayload(PolicyPayload.PROTOCOL, config.enabled, config.allowGlow));
+		if (hasGroups() && groups.rename(player.getUUID(), player.getScoreboardName())) {
+			store.save(groups.export());
+		}
+		sendGroup(player, session);
+	}
+
+	private void sendGroup(ServerPlayer player, PlayerSession session) {
+		if (!config.enabled || session == null || !session.isWelcomed()) {
+			return;
+		}
+		UUID uuid = player.getUUID();
+		GroupPayload payload = config.everyoneTogether
+				? new GroupPayload(true, List.of(), List.of())
+				: new GroupPayload(false, groups.memberNames(uuid), groups.inviteNames(uuid));
+		if (!payload.equals(session.sentGroup)) {
+			session.sentGroup = payload;
+			send(player, payload);
+		}
+	}
+
+	private void sendBuddies(ServerPlayer player, PlayerSession session, List<BuddyData> shared, long now) {
+		List<BuddyData> buddies = new ArrayList<>();
+		if (session.isActive(now)) {
+			for (BuddyData buddy : shared) {
+				if (!buddy.uuid().equals(player.getUUID()) && areTogether(player.getUUID(), buddy.uuid())) {
+					buddies.add(buddy);
+				}
+			}
+		}
+		if (BuddyChanges.changed(session.sentBuddies, buddies)) {
+			session.sentBuddies = List.copyOf(buddies);
+			send(player, new SyncPayload(session.sentBuddies));
+		}
+	}
+
+	private void sendDeaths(ServerPlayer player, PlayerSession session, long now) {
+		boolean active = session.isActive(now);
+		deaths.sync(session.shownDeaths, owner -> active && areTogether(player.getUUID(), owner),
+				death -> send(player, new DeathPayload(death.where(), death.secondsLeft(now))),
+				death -> send(player, new DeathPayload(death.where(), 0)));
+	}
+
+	private boolean isShared(ServerPlayer player, PlayerSession session, long now) {
+		return session.isActive(now) && !player.isSpectator() && !player.isInvisible();
+	}
+
+	private boolean areTogether(UUID a, UUID b) {
+		return a.equals(b) || config.everyoneTogether || groups.areTogether(a, b);
+	}
+
+	private boolean hasGroups() {
+		return config.enabled && !config.everyoneTogether;
+	}
+
+	private UUID findWelcomed(String name) {
+		Map<UUID, String> names = new LinkedHashMap<>();
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			PlayerSession session = sessions.get(player.getUUID());
+			if (session != null && session.isWelcomed()) {
+				names.put(player.getUUID(), player.getScoreboardName());
+			}
+		}
+		return PlayerNames.find(names, name);
+	}
+
+	private static BuddyData locate(ServerPlayer player) {
+		return new BuddyData(player.getUUID(), player.getScoreboardName(), player.getX(), player.getY(), player.getZ(),
+				player.level().dimension().identifier().toString());
+	}
+
+	private static void send(ServerPlayer player, CustomPacketPayload payload) {
+		if (ServerPlayNetworking.canSend(player, payload.type())) {
+			ServerPlayNetworking.send(player, payload);
+		}
+	}
+
+	private static long now() {
+		return System.nanoTime() / 1_000_000L;
+	}
+}
