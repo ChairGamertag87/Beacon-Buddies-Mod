@@ -31,11 +31,13 @@ final class ServerConfig {
 			if (loaded != null) {
 				return loaded;
 			}
-			BeaconBuddies.LOGGER.warn("Server config {} is empty, using defaults", path);
+			BeaconBuddies.LOGGER.warn("Server config {} is empty, mod disabled on this server", path);
 		} catch (IOException | JsonParseException e) {
-			BeaconBuddies.LOGGER.warn("Could not read server config {}, using defaults: {}", path, e.getMessage());
+			BeaconBuddies.LOGGER.warn("Could not read server config {}, mod disabled on this server: {}", path, e.getMessage());
 		}
-		return new ServerConfig();
+		ServerConfig disabled = new ServerConfig();
+		disabled.enabled = false;
+		return disabled;
 	}
 
 	private void create(Path path) {

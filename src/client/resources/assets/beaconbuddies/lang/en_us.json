@@ -14,6 +14,8 @@
 	"beaconbuddies.list.entry": "%s: %s m",
 	"beaconbuddies.list.other_dimension": "%s: other dimension",
 	"beaconbuddies.hud.distance": "%s m",
+	"beaconbuddies.hud.distance_km_decimal": "%s.%s km",
+	"beaconbuddies.hud.distance_km": "%s km",
 	"beaconbuddies.hud.title": "BEACON BUDDIES",
 	"beaconbuddies.hud.more": "+%s more",
 	"key.beaconbuddies.menu": "Open menu",
@@ -45,5 +47,12 @@
 	"beaconbuddies.setting.beam_labels": "Beam labels",
 	"beaconbuddies.setting.death_markers": "Death markers",
 	"beaconbuddies.setting.glow": "Glowing outline",
-	"beaconbuddies.setting.glow.locked": "Only on servers that allow it"
+	"beaconbuddies.setting.glow.locked": "Only on servers that allow it",
+	"beaconbuddies.group.too_fast": "Too many requests, wait a few seconds",
+	"beaconbuddies.group.not_found": "%s is not online or does not have Beacon Buddies",
+	"beaconbuddies.group.invited": "%s has been invited to your group",
+	"beaconbuddies.group.already_together": "%s is already in your group",
+	"beaconbuddies.group.no_invite": "No pending invite from %s",
+	"beaconbuddies.group.cannot_kick": "You cannot remove %s from the group",
+	"beaconbuddies.group.no_group": "You are not in a group"
 }

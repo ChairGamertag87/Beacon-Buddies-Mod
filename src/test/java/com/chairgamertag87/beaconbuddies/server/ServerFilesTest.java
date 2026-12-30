@@ -40,7 +40,7 @@ class ServerFilesTest {
 		Path path = dir.resolve("config.json");
 		for (String content : List.of("{\"enabled\": fal", "", "[]")) {
 			Files.writeString(path, content);
-			assertDefaults(ServerConfig.load(path));
+			assertFalse(ServerConfig.load(path).enabled);
 			assertEquals(content, Files.readString(path));
 		}
 	}

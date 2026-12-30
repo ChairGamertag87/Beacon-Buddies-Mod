@@ -11,6 +11,7 @@ import com.chairgamertag87.beaconbuddies.network.SyncPayload;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -86,23 +87,31 @@ final class ServerLink {
 	void act(ServerPlayer player, GroupActionPayload request) {
 		PlayerSession session = sessions.get(player.getUUID());
 		long now = now();
-		if (!hasGroups() || session == null || !session.isWelcomed() || !session.actions.allow(now)) {
+		if (!hasGroups() || session == null || !session.isWelcomed()) {
+			return;
+		}
+		if (!session.actions.allow(now)) {
+			tell(player, "too_fast");
 			return;
 		}
 		boolean groupChanged = switch (request.action()) {
 			case INVITE -> {
 				UUID target = findWelcomed(request.player());
-				if (target != null) {
-					groups.invite(player.getUUID(), player.getScoreboardName(), target, now);
+				if (target == null) {
+					tell(player, "not_found", request.player());
+				} else if (groups.invite(player.getUUID(), player.getScoreboardName(), target, now)) {
+					tell(player, "invited", request.player());
+				} else {
+					tell(player, "already_together", request.player());
 				}
 				yield false;
 			}
 			case ACCEPT -> {
 				UUID inviter = findWelcomed(request.player());
-				yield inviter != null && groups.accept(player.getUUID(), player.getScoreboardName(), inviter, now);
+				yield tellIfFailed(player, inviter != null && groups.accept(player.getUUID(), player.getScoreboardName(), inviter, now), "no_invite", request.player());
 			}
-			case KICK -> groups.kick(player.getUUID(), request.player());
-			case LEAVE -> groups.leave(player.getUUID());
+			case KICK -> tellIfFailed(player, groups.kick(player.getUUID(), request.player()), "cannot_kick", request.player());
+			case LEAVE -> tellIfFailed(player, groups.leave(player.getUUID()), "no_group");
 		};
 		if (groupChanged) {
 			store.save(groups.export());
@@ -250,6 +259,17 @@ final class ServerLink {
 	private static BuddyData locate(ServerPlayer player) {
 		return new BuddyData(player.getUUID(), player.getScoreboardName(), player.getX(), player.getY(), player.getZ(),
 				player.level().dimension().identifier().toString());
+	}
+
+	private static boolean tellIfFailed(ServerPlayer player, boolean done, String key, Object... args) {
+		if (!done) {
+			tell(player, key, args);
+		}
+		return done;
+	}
+
+	private static void tell(ServerPlayer player, String key, Object... args) {
+		player.sendSystemMessage(Component.translatable("beaconbuddies.group." + key, args));
 	}
 
 	private static void send(ServerPlayer player, CustomPacketPayload payload) {
