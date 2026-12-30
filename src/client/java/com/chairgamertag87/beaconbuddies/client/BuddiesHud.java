@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.PlayerSkin;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,7 +20,6 @@ public class BuddiesHud implements HudElement {
 	public static final int ACCENT = 0xFF7FF5E8;
 	public static final int TITLE_BG = 0xF0105E5A;
 	public static final int TITLE_HIGHLIGHT = 0xFF2BB5A8;
-	public static final int BODY_BG = 0xC0101315;
 	public static final int BORDER = 0xFF2C3438;
 	public static final int TEXT = 0xFFFFFFFF;
 	public static final int MUTED = 0xFF8A9499;
@@ -30,26 +28,16 @@ public class BuddiesHud implements HudElement {
 	private static final int MARGIN = 4;
 	private static final int EFFECT_ROW_HEIGHT = 26;
 	private static final int PADDING = 5;
-	private static final int ROW_HEIGHT = 12;
+	private static final int ROW_HEIGHT = 11;
+	private static final int EDGE_WIDTH = 2;
 	private static final int HEAD_SIZE = 8;
-	private static final int COLUMN_GAP = 12;
-	private static final int MIN_WIDTH = 110;
+	private static final int DETAIL_GAP = 8;
 
-	private static final int ROW_STRIPE = 0x10FFFFFF;
-	private static final int HEADER_BG = 0x30000000;
+	private static final int LIST_BG = 0xA0101315;
+	private static final int ELSEWHERE = 0xFFD5DCDF;
 	private static final int NEAR = 0xFF5BD873;
 	private static final int MID = 0xFFE9C54A;
 	private static final int FAR = 0xFFE5574E;
-
-	private enum Column {
-		DISTANCE("beaconbuddies.hud.column.distance");
-
-		private final String key;
-
-		Column(String key) {
-			this.key = key;
-		}
-	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
@@ -59,91 +47,45 @@ public class BuddiesHud implements HudElement {
 			return;
 		}
 		int top = config.hudPosition == BuddiesConfig.HudPosition.TOP_RIGHT ? topBelowEffects(client) : MARGIN;
-		drawTable(graphics, client.font, HudTable.rows(client), MARGIN, graphics.guiWidth() - MARGIN, top, config);
+		drawList(graphics, client.font, HudTable.rows(client), MARGIN, graphics.guiWidth() - MARGIN, top, config);
 	}
 
-	public static int drawTable(GuiGraphicsExtractor graphics, Font font, List<HudTable.Row> rows, int areaLeft, int areaRight, int top, BuddiesConfig config) {
+	public static void drawList(GuiGraphicsExtractor graphics, Font font, List<HudTable.Row> rows, int areaLeft, int areaRight, int top, BuddiesConfig config) {
+		if (rows.isEmpty()) {
+			return;
+		}
 		List<HudTable.Row> shown = rows.subList(0, Math.min(rows.size(), config.maxRows));
 		int hidden = rows.size() - shown.size();
-		List<Column> columns = columns(config);
-
-		Component title = Component.translatable("beaconbuddies.hud.title");
-		Component count = Component.literal(String.valueOf(rows.stream().filter(HudTable.Row::buddy).count()));
-		Component player = Component.translatable("beaconbuddies.hud.column.player");
 		Component more = Component.translatable("beaconbuddies.hud.more", hidden);
 
-		int nameOffset = config.showHeads ? HEAD_SIZE + 4 : 0;
-		int nameWidth = font.width(player) - nameOffset;
-		int[] widths = new int[columns.size()];
-		for (int c = 0; c < columns.size(); c++) {
-			widths[c] = font.width(Component.translatable(columns.get(c).key));
-		}
+		int nameOffset = EDGE_WIDTH + 3 + (config.showHeads ? HEAD_SIZE + 3 : 0);
+		int width = hidden > 0 ? nameOffset + font.width(more) + PADDING : 0;
 		for (HudTable.Row row : shown) {
-			nameWidth = Math.max(nameWidth, font.width(row.name()));
-			for (int c = 0; c < columns.size(); c++) {
-				widths[c] = Math.max(widths[c], font.width(cell(row, columns.get(c))));
-			}
+			width = Math.max(width, nameOffset + font.width(row.name()) + DETAIL_GAP + font.width(row.detail()) + PADDING);
 		}
-		int contentWidth = nameOffset + nameWidth;
-		for (int w : widths) {
-			contentWidth += COLUMN_GAP + w;
-		}
-		int titleWidth = 10 + font.width(title) + COLUMN_GAP + font.width(count);
-		int width = Math.max(MIN_WIDTH, Math.max(contentWidth, titleWidth) + PADDING * 2);
-
-		int lines = 1 + shown.size() + (hidden > 0 ? 1 : 0);
-		int height = TITLE_HEIGHT + lines * ROW_HEIGHT + 4;
 		int left = switch (config.hudPosition) {
 			case TOP_LEFT -> areaLeft;
 			case TOP_CENTER -> (areaLeft + areaRight - width) / 2;
 			case TOP_RIGHT -> areaRight - width;
 		};
 		int right = left + width;
-		int bodyTop = top + TITLE_HEIGHT;
-
-		drawTitleBar(graphics, font, left, right, top, title, count);
-		graphics.fill(left, bodyTop, right, top + height, BODY_BG);
-		graphics.outline(left - 1, top - 1, width + 2, height + 2, BORDER);
-		graphics.horizontalLine(left, right - 1, bodyTop, TITLE_HIGHLIGHT);
-
-		int[] columnRight = new int[columns.size()];
-		int edge = right - PADDING;
-		for (int c = columns.size() - 1; c >= 0; c--) {
-			columnRight[c] = edge;
-			edge -= widths[c] + COLUMN_GAP;
-		}
-
-		int y = bodyTop + 1;
-		int textOffset = (ROW_HEIGHT - font.lineHeight) / 2 + 1;
-		graphics.fill(left, y, right, y + ROW_HEIGHT, HEADER_BG);
-		graphics.text(font, player, left + PADDING, y + textOffset, MUTED, true);
-		for (int c = 0; c < columns.size(); c++) {
-			Component label = Component.translatable(columns.get(c).key);
-			graphics.text(font, label, columnRight[c] - font.width(label), y + textOffset, MUTED, true);
-		}
-		y += ROW_HEIGHT + 2;
+		graphics.fill(left, top, right, top + (shown.size() + (hidden > 0 ? 1 : 0)) * ROW_HEIGHT, LIST_BG);
 
 		ClientPacketListener connection = Minecraft.getInstance().getConnection();
-		for (int i = 0; i < shown.size(); i++) {
-			HudTable.Row row = shown.get(i);
-			if (i % 2 == 1) {
-				graphics.fill(left, y, right, y + ROW_HEIGHT, ROW_STRIPE);
-			}
-			int x = left + PADDING;
+		int textOffset = (ROW_HEIGHT - font.lineHeight) / 2 + 1;
+		int y = top;
+		for (HudTable.Row row : shown) {
+			graphics.fill(left, y, left + EDGE_WIDTH, y + ROW_HEIGHT, 0xFF000000 | BuddyColors.of(row.uuid()));
 			if (config.showHeads) {
-				PlayerFaceExtractor.extractRenderState(graphics, skinOf(connection, row.uuid()), x, y + (ROW_HEIGHT - HEAD_SIZE) / 2, HEAD_SIZE);
+				PlayerFaceExtractor.extractRenderState(graphics, skinOf(connection, row.uuid()), left + EDGE_WIDTH + 3, y + (ROW_HEIGHT - HEAD_SIZE) / 2, HEAD_SIZE);
 			}
-			graphics.text(font, row.name(), x + nameOffset, y + textOffset, nameColor(row), true);
-			for (int c = 0; c < columns.size(); c++) {
-				String value = cell(row, columns.get(c));
-				graphics.text(font, value, columnRight[c] - font.width(value), y + textOffset, cellColor(row, columns.get(c), config), true);
-			}
+			graphics.text(font, row.name(), left + nameOffset, y + textOffset, TEXT, true);
+			graphics.text(font, row.detail(), right - PADDING - font.width(row.detail()), y + textOffset, detailColor(row, config), true);
 			y += ROW_HEIGHT;
 		}
 		if (hidden > 0) {
-			graphics.text(font, more, left + PADDING, y + textOffset, MUTED, true);
+			graphics.text(font, more, left + nameOffset, y + textOffset, ELSEWHERE, true);
 		}
-		return top + height + 1;
 	}
 
 	public static void drawTitleBar(GuiGraphicsExtractor graphics, Font font, int left, int right, int top, Component title, Component trailing) {
@@ -153,38 +95,6 @@ public class BuddiesHud implements HudElement {
 		drawDiamond(graphics, left + PADDING + 2, top + TITLE_HEIGHT / 2);
 		graphics.text(font, title, left + PADDING + 8, textY, TEXT, true);
 		graphics.text(font, trailing, right - PADDING - font.width(trailing), textY, ACCENT, true);
-	}
-
-	private static List<Column> columns(BuddiesConfig config) {
-		List<Column> columns = new ArrayList<>();
-		columns.add(Column.DISTANCE);
-		return columns;
-	}
-
-	private static String cell(HudTable.Row row, Column column) {
-		return switch (column) {
-			case DISTANCE -> {
-				if (!row.buddy()) {
-					yield "";
-				}
-				yield row.otherDimension()
-						? Component.translatable("beaconbuddies.hud.other_dimension").getString()
-						: Component.translatable("beaconbuddies.hud.distance", HudTable.formatCount(Math.round(row.distance()))).getString();
-			}
-		};
-	}
-
-	private static int cellColor(HudTable.Row row, Column column, BuddiesConfig config) {
-		return switch (column) {
-			case DISTANCE -> distanceColor(row, config);
-		};
-	}
-
-	private static int nameColor(HudTable.Row row) {
-		if (row.self()) {
-			return ACCENT;
-		}
-		return row.otherDimension() ? MUTED : TEXT;
 	}
 
 	private static int topBelowEffects(Minecraft client) {
@@ -208,9 +118,9 @@ public class BuddiesHud implements HudElement {
 		return beneficial ? EFFECT_ROW_HEIGHT + MARGIN : MARGIN;
 	}
 
-	private static int distanceColor(HudTable.Row row, BuddiesConfig config) {
+	private static int detailColor(HudTable.Row row, BuddiesConfig config) {
 		if (row.otherDimension()) {
-			return MUTED;
+			return ELSEWHERE;
 		}
 		if (!config.distanceColors) {
 			return TEXT;

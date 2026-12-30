@@ -7,6 +7,12 @@
 	"authors": [
 		"ChairGamertag87"
 	],
+	"contact": {
+		"homepage": "https://github.com/ChairGamertag87/Beacon-Buddies-Mod",
+		"sources": "https://github.com/ChairGamertag87/Beacon-Buddies-Mod",
+		"issues": "https://github.com/ChairGamertag87/Beacon-Buddies-Mod/issues"
+	},
+	"license": "MIT",
 	"icon": "assets/beaconbuddies/icon.png",
 	"environment": "*",
 	"entrypoints": {
@@ -15,6 +21,9 @@
 		],
 		"client": [
 			"com.chairgamertag87.beaconbuddies.client.BeaconBuddiesClient"
+		],
+		"modmenu": [
+			"com.chairgamertag87.beaconbuddies.client.compat.ModMenuIntegration"
 		]
 	},
 	"mixins": [
@@ -28,5 +37,8 @@
 		"minecraft": "~26.4",
 		"java": ">=25",
 		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
 	}
 }

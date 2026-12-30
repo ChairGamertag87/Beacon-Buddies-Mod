@@ -9,9 +9,9 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -22,9 +22,11 @@ public final class BuddiesConfig {
 	public static final String DEFAULT_RELAY_URL = "wss://beaconbuddies.habibiserver.dev/beaconbuddies";
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve(BeaconBuddies.MOD_ID + ".json");
 
 	private static BuddiesConfig instance = new BuddiesConfig();
+	private static Path path;
+	private static String savedJson;
+	private static boolean unreadable;
 
 	public enum HudPosition {
 		TOP_RIGHT, TOP_LEFT, TOP_CENTER;
@@ -58,28 +60,55 @@ public final class BuddiesConfig {
 	}
 
 	public static void load() {
-		if (Files.exists(PATH)) {
-			try (Reader reader = Files.newBufferedReader(PATH)) {
-				BuddiesConfig loaded = GSON.fromJson(reader, BuddiesConfig.class);
-				if (loaded != null) {
-					instance = loaded;
-				}
-			} catch (IOException | JsonParseException e) {
-				BeaconBuddies.LOGGER.warn("Config illisible, valeurs par défaut utilisées : {}", e.getMessage());
-			}
-		}
+		load(FabricLoader.getInstance().getConfigDir());
+	}
+
+	static void load(Path configDir) {
+		path = configDir.resolve(BeaconBuddies.MOD_ID + ".json");
+		boolean firstLaunch = !Files.exists(path);
+		Path source = firstLaunch ? configDir.resolve(BeaconBuddies.MOD_ID + "-defaults.json") : path;
+		BuddiesConfig loaded = Files.exists(source) ? read(source) : new BuddiesConfig();
+		boolean failed = loaded == null;
+		instance = failed ? new BuddiesConfig() : loaded;
 		instance.sanitize();
-		save();
+		unreadable = failed && !firstLaunch;
+		savedJson = null;
+		if (firstLaunch && !failed) {
+			instance.relayGroups = new HashMap<>();
+			save();
+		} else {
+			savedJson = GSON.toJson(instance);
+		}
+	}
+
+	private static BuddiesConfig read(Path file) {
+		try (Reader reader = Files.newBufferedReader(file)) {
+			BuddiesConfig loaded = GSON.fromJson(reader, BuddiesConfig.class);
+			if (loaded != null) {
+				return loaded;
+			}
+			BeaconBuddies.LOGGER.warn("{} is empty, using built-in defaults", file.getFileName());
+		} catch (IOException | JsonParseException e) {
+			BeaconBuddies.LOGGER.warn("Could not read {}, using built-in defaults: {}", file.getFileName(), e.getMessage());
+		}
+		return null;
 	}
 
 	public static void save() {
+		String json = GSON.toJson(instance);
+		if (json.equals(savedJson)) {
+			return;
+		}
 		try {
-			Files.createDirectories(PATH.getParent());
-			try (Writer writer = Files.newBufferedWriter(PATH)) {
-				GSON.toJson(instance, writer);
+			Files.createDirectories(path.getParent());
+			if (unreadable) {
+				Files.move(path, path.resolveSibling(path.getFileName() + ".invalid"), StandardCopyOption.REPLACE_EXISTING);
+				unreadable = false;
 			}
+			Files.writeString(path, json);
+			savedJson = json;
 		} catch (IOException e) {
-			BeaconBuddies.LOGGER.warn("Impossible de sauvegarder la config : {}", e.getMessage());
+			BeaconBuddies.LOGGER.warn("Could not save the config: {}", e.getMessage());
 		}
 	}
 

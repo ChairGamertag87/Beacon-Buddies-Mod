@@ -3,10 +3,13 @@ package com.chairgamertag87.beaconbuddies.client.screen;
 import com.chairgamertag87.beaconbuddies.client.BuddiesConfig;
 import com.chairgamertag87.beaconbuddies.client.BuddiesHud;
 import com.chairgamertag87.beaconbuddies.client.BuddiesSession;
+import com.chairgamertag87.beaconbuddies.client.DimensionNames;
 import com.chairgamertag87.beaconbuddies.client.HudTable;
+import com.chairgamertag87.beaconbuddies.client.PortalRoute;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -14,40 +17,48 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Supplier;
+import java.util.function.BooleanSupplier;
 
 public class BuddiesSettingsScreen extends Screen {
-	private static final int ON_COLOR = 0xFF5BD873;
 	private static final int PANEL_BG = 0xE8101315;
 	private static final int SECTION_LINE = 0xFF2C3438;
 
-	private static final int PAD = 8;
-	private static final int SETTINGS_WIDTH = 230;
-	private static final int PREVIEW_WIDTH = 200;
-	private static final float PREVIEW_SCALE = 0.75f;
-	private static final int GAP = 12;
-	private static final int ROW_STEP = 20;
-	private static final int CONTROL_WIDTH = 100;
-	private static final int CONTROL_HEIGHT = 16;
+	private static final int PAD = 6;
+	private static final int GAP = 14;
+	private static final int MAX_COLUMN_WIDTH = 190;
+	private static final int ROW_STEP = 18;
+	private static final int CONTROL_WIDTH = 76;
+	private static final int CONTROL_HEIGHT = 14;
 	private static final int SECTION_HEIGHT = 14;
+	private static final int STATUS_ROWS = 2;
+	private static final int OPTION_ROWS = 5;
+	private static final int SCREEN_MARGIN = 4;
+
+	private static final float PREVIEW_SCALE = 0.75f;
+	private static final int PREVIEW_HEIGHT = 46;
 
 	private static final List<HudTable.Row> SAMPLE = List.of(
-			sample("Toi", true, false, HudTable.NO_DISTANCE),
-			sample("Alex", false, true, 18),
-			sample("Steve", false, true, 64),
-			sample("Luna", false, true, 412),
-			sample("Sam", false, true, Double.POSITIVE_INFINITY),
-			sample("Kai", false, true, 1_480));
+			sample("Alex", 18),
+			sample("Steve", 64),
+			sample("Luna", 412),
+			sample("Kai", HudTable.portalText(DimensionNames.NETHER, new PortalRoute(120, -45))),
+			sample("Sam", DimensionNames.of(DimensionNames.END)));
 
-	private record Row(Component label, int y) {
+	private record Label(Component text, int x, int y) {
 	}
 
 	private final Screen parent;
-	private final List<Row> rows = new ArrayList<>();
+	private final List<Label> labels = new ArrayList<>();
+	private BuddiesToggle glow;
 	private int panelLeft;
 	private int panelTop;
 	private int panelWidth;
 	private int panelHeight;
+	private int columnWidth;
+	private int leftColumn;
+	private int rightColumn;
+	private int statusTop;
+	private int optionsTop;
 	private boolean showPreview;
 
 	public BuddiesSettingsScreen(Screen parent) {
@@ -57,64 +68,92 @@ public class BuddiesSettingsScreen extends Screen {
 
 	@Override
 	protected void init() {
-		rows.clear();
+		labels.clear();
 		BuddiesConfig config = BuddiesConfig.get();
-		showPreview = width >= SETTINGS_WIDTH + GAP + PREVIEW_WIDTH + PAD * 2 + 16;
-		panelWidth = SETTINGS_WIDTH + PAD * 2 + (showPreview ? GAP + PREVIEW_WIDTH : 0);
-		panelHeight = BuddiesHud.TITLE_HEIGHT + PAD + SECTION_HEIGHT + ROW_STEP * 6 + PAD + CONTROL_HEIGHT + PAD;
+		columnWidth = Math.min(MAX_COLUMN_WIDTH, (width - SCREEN_MARGIN * 2 - PAD * 2 - GAP) / 2);
+		panelWidth = columnWidth * 2 + GAP + PAD * 2;
+		int baseHeight = BuddiesHud.TITLE_HEIGHT + PAD + ROW_STEP * STATUS_ROWS + SECTION_HEIGHT + ROW_STEP * OPTION_ROWS + PAD + CONTROL_HEIGHT + PAD;
+		int previewHeight = SECTION_HEIGHT + PREVIEW_HEIGHT;
+		showPreview = height - SCREEN_MARGIN * 2 >= baseHeight + previewHeight;
+		panelHeight = baseHeight + (showPreview ? previewHeight : 0);
 		panelLeft = (width - panelWidth) / 2;
-		panelTop = Math.max(4, (height - panelHeight) / 2);
+		panelTop = (height - panelHeight) / 2;
+		leftColumn = panelLeft + PAD;
+		rightColumn = leftColumn + columnWidth + GAP;
+		statusTop = panelTop + BuddiesHud.TITLE_HEIGHT + PAD;
+		optionsTop = statusTop + ROW_STEP * STATUS_ROWS + SECTION_HEIGHT;
 
-		int controlX = panelLeft + PAD + SETTINGS_WIDTH - CONTROL_WIDTH;
-		int y = panelTop + BuddiesHud.TITLE_HEIGHT + PAD + SECTION_HEIGHT;
+		addToggle("beaconbuddies.setting.mode", leftColumn, statusTop, () -> config.enabled, () -> setEnabled(!config.enabled));
+		addToggle("beaconbuddies.setting.relay", leftColumn, statusTop + ROW_STEP, () -> config.relayEnabled, () -> config.relayEnabled = !config.relayEnabled)
+				.setTooltip(Tooltip.create(Component.translatable("beaconbuddies.setting.relay.tooltip")));
 
-		BuddiesButton mode = addRow("beaconbuddies.setting.mode", y, new BuddiesButton(controlX, y, CONTROL_WIDTH, CONTROL_HEIGHT,
-				this::modeLabel, () -> BuddiesSession.isEnabled() ? ON_COLOR : BuddiesHud.MUTED, null, BuddiesSession::toggle));
-		mode.active = BuddiesSession.isInGame();
+		int y = optionsTop;
+		addToggle("beaconbuddies.setting.hud_visible", leftColumn, y, () -> config.hudVisible, () -> config.hudVisible = !config.hudVisible);
 		y += ROW_STEP;
-
-		addRow("beaconbuddies.setting.hud_visible", y, toggle(controlX, y, () -> config.hudVisible, () -> config.hudVisible = !config.hudVisible));
-		y += ROW_STEP;
-
-		addRow("beaconbuddies.setting.hud_position", y, new BuddiesButton(controlX, y, CONTROL_WIDTH, CONTROL_HEIGHT,
+		addControl("beaconbuddies.setting.hud_position", y, new BuddiesButton(controlLeft(), y, CONTROL_WIDTH, CONTROL_HEIGHT,
 				() -> Component.translatable(config.hudPosition.translationKey()), () -> config.hudPosition = config.hudPosition.next()));
 		y += ROW_STEP;
-
-		addRow("beaconbuddies.setting.max_rows", y, new BuddiesSlider(controlX, y, CONTROL_WIDTH, CONTROL_HEIGHT,
+		addControl("beaconbuddies.setting.max_rows", y, new BuddiesSlider(controlLeft(), y, CONTROL_WIDTH, CONTROL_HEIGHT,
 				BuddiesConfig.MIN_ROWS, BuddiesConfig.MAX_ROWS, () -> config.maxRows, value -> config.maxRows = value,
 				value -> Component.translatable("beaconbuddies.setting.rows", value)));
 		y += ROW_STEP;
-
-		addRow("beaconbuddies.setting.distance_colors", y, toggle(controlX, y, () -> config.distanceColors, () -> config.distanceColors = !config.distanceColors));
+		addToggle("beaconbuddies.setting.show_heads", leftColumn, y, () -> config.showHeads, () -> config.showHeads = !config.showHeads);
 		y += ROW_STEP;
+		addToggle("beaconbuddies.setting.distance_colors", leftColumn, y, () -> config.distanceColors, () -> config.distanceColors = !config.distanceColors);
 
-		addRow("beaconbuddies.setting.show_heads", y, toggle(controlX, y, () -> config.showHeads, () -> config.showHeads = !config.showHeads));
+		y = optionsTop;
+		addToggle("beaconbuddies.setting.beams", rightColumn, y, () -> config.beams, () -> config.beams = !config.beams);
 		y += ROW_STEP;
+		addToggle("beaconbuddies.setting.beam_labels", rightColumn, y, () -> config.beamLabels, () -> config.beamLabels = !config.beamLabels);
+		y += ROW_STEP;
+		addToggle("beaconbuddies.setting.death_markers", rightColumn, y, () -> config.deathMarkers, () -> config.deathMarkers = !config.deathMarkers);
+		y += ROW_STEP;
+		glow = addToggle("beaconbuddies.setting.glow", rightColumn, y, () -> config.glow && BuddiesSession.isGlowAllowed(), () -> config.glow = !config.glow);
+		glow.active = BuddiesSession.isGlowAllowed();
 
-		int doneY = panelTop + panelHeight - PAD - CONTROL_HEIGHT;
-		addRenderableWidget(new BuddiesButton(panelLeft + panelWidth - PAD - CONTROL_WIDTH, doneY, CONTROL_WIDTH, CONTROL_HEIGHT,
-				() -> CommonComponents.GUI_DONE, this::onClose));
+		addRenderableWidget(new BuddiesButton(panelLeft + panelWidth - PAD - CONTROL_WIDTH, panelTop + panelHeight - PAD - CONTROL_HEIGHT,
+				CONTROL_WIDTH, CONTROL_HEIGHT, () -> CommonComponents.GUI_DONE, this::onClose));
 	}
 
-	private <T extends AbstractWidget> T addRow(String labelKey, int y, T widget) {
-		rows.add(new Row(Component.translatable(labelKey), y));
-		return addRenderableWidget(widget);
+	private int controlLeft() {
+		return leftColumn + columnWidth - CONTROL_WIDTH;
 	}
 
-	private BuddiesButton toggle(int x, int y, Supplier<Boolean> value, Runnable flip) {
-		return new BuddiesButton(x, y, CONTROL_WIDTH, CONTROL_HEIGHT,
-				() -> Component.translatable(value.get() ? "beaconbuddies.setting.on" : "beaconbuddies.setting.off"),
-				() -> value.get() ? ON_COLOR : BuddiesHud.MUTED, null, flip);
+	private BuddiesToggle addToggle(String labelKey, int x, int y, BooleanSupplier value, Runnable flip) {
+		return addRenderableWidget(new BuddiesToggle(x, y, columnWidth, CONTROL_HEIGHT, Component.translatable(labelKey), value, flip));
 	}
 
-	private Component modeLabel() {
+	private void addControl(String labelKey, int y, AbstractWidget widget) {
+		labels.add(new Label(Component.translatable(labelKey), leftColumn, y));
+		addRenderableWidget(widget);
+	}
+
+	private static void setEnabled(boolean on) {
+		BuddiesConfig.get().enabled = on;
+		if (BuddiesSession.isInGame()) {
+			BuddiesSession.request(on);
+		}
+	}
+
+	private Component connectionStatus() {
+		String key;
 		if (!BuddiesSession.isInGame()) {
-			return Component.translatable("beaconbuddies.setting.multiplayer_only");
+			key = "beaconbuddies.setting.multiplayer_only";
+		} else if (BuddiesSession.isRelayDown()) {
+			key = "beaconbuddies.setting.offline";
+		} else {
+			key = BuddiesSession.isEnabled() ? "beaconbuddies.screen.connection.active" : "beaconbuddies.screen.connection.inactive";
 		}
-		if (BuddiesSession.isRelayDown()) {
-			return Component.translatable("beaconbuddies.setting.offline");
-		}
-		return Component.translatable(BuddiesSession.isEnabled() ? "beaconbuddies.setting.on" : "beaconbuddies.setting.off");
+		return Component.translatable(key);
+	}
+
+	private Component groupStatus() {
+		return Component.empty();
+	}
+
+	@Override
+	public void tick() {
+		glow.active = BuddiesSession.isGlowAllowed();
 	}
 
 	@Override
@@ -124,29 +163,36 @@ public class BuddiesSettingsScreen extends Screen {
 		graphics.fill(panelLeft, panelTop + BuddiesHud.TITLE_HEIGHT, right, panelTop + panelHeight, PANEL_BG);
 		graphics.outline(panelLeft - 1, panelTop - 1, panelWidth + 2, panelHeight + 2, BuddiesHud.BORDER);
 
-		int sectionY = panelTop + BuddiesHud.TITLE_HEIGHT + PAD;
-		int settingsLeft = panelLeft + PAD;
-		drawSection(graphics, Component.translatable("beaconbuddies.screen.settings"), settingsLeft, settingsLeft + SETTINGS_WIDTH, sectionY);
-		for (Row row : rows) {
-			graphics.text(font, row.label(), settingsLeft, row.y() + (CONTROL_HEIGHT - font.lineHeight) / 2 + 1, BuddiesHud.TEXT, true);
-		}
+		drawLabel(graphics, connectionStatus(), rightColumn, statusTop, BuddiesHud.ACCENT);
+		drawLabel(graphics, groupStatus(), rightColumn, statusTop + ROW_STEP, BuddiesHud.TEXT);
 
+		int sectionY = optionsTop - SECTION_HEIGHT;
+		drawSection(graphics, Component.translatable("beaconbuddies.screen.hud"), leftColumn, leftColumn + columnWidth, sectionY);
+		drawSection(graphics, Component.translatable("beaconbuddies.screen.world"), rightColumn, rightColumn + columnWidth, sectionY);
+		for (Label label : labels) {
+			drawLabel(graphics, label.text(), label.x(), label.y(), BuddiesHud.TEXT);
+		}
+		if (!glow.active) {
+			graphics.textWithWordWrap(font, Component.translatable("beaconbuddies.setting.glow.locked"), rightColumn, glow.getBottom() + 1, columnWidth, BuddiesHud.MUTED);
+		}
 		if (showPreview) {
-			int previewLeft = settingsLeft + SETTINGS_WIDTH + GAP;
-			int previewRight = previewLeft + PREVIEW_WIDTH;
-			drawSection(graphics, Component.translatable("beaconbuddies.screen.preview"), previewLeft, previewRight, sectionY);
-			BuddiesConfig config = BuddiesConfig.get();
-			int previewTop = sectionY + SECTION_HEIGHT + 1;
-			graphics.enableScissor(previewLeft - 1, previewTop - 1, previewRight + 1, panelTop + panelHeight - PAD - CONTROL_HEIGHT - 4);
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(previewLeft + 1, previewTop);
-			graphics.pose().scale(PREVIEW_SCALE, PREVIEW_SCALE);
-			BuddiesHud.drawTable(graphics, font, SAMPLE, 0, Math.round((PREVIEW_WIDTH - 2) / PREVIEW_SCALE), 0, config);
-			graphics.pose().popMatrix();
-			graphics.disableScissor();
+			drawPreview(graphics, optionsTop + ROW_STEP * OPTION_ROWS);
 		}
-
 		super.extractRenderState(graphics);
+	}
+
+	private void drawLabel(GuiGraphicsExtractor graphics, Component text, int x, int y, int color) {
+		graphics.text(font, text, x, y + (CONTROL_HEIGHT - font.lineHeight) / 2 + 1, color, true);
+	}
+
+	private void drawPreview(GuiGraphicsExtractor graphics, int top) {
+		int right = rightColumn + columnWidth;
+		drawSection(graphics, Component.translatable("beaconbuddies.screen.preview"), leftColumn, right, top);
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(leftColumn, top + SECTION_HEIGHT);
+		graphics.pose().scale(PREVIEW_SCALE, PREVIEW_SCALE);
+		BuddiesHud.drawList(graphics, font, SAMPLE, 0, Math.round((right - leftColumn) / PREVIEW_SCALE), 0, BuddiesConfig.get());
+		graphics.pose().popMatrix();
 	}
 
 	private void drawSection(GuiGraphicsExtractor graphics, Component label, int left, int right, int y) {
@@ -173,8 +219,15 @@ public class BuddiesSettingsScreen extends Screen {
 		return false;
 	}
 
-	private static HudTable.Row sample(String name, boolean self, boolean buddy, double distance) {
-		UUID uuid = UUID.nameUUIDFromBytes(("beaconbuddies:" + name).getBytes());
-		return new HudTable.Row(uuid, name, self, buddy, distance);
+	private static HudTable.Row sample(String name, double distance) {
+		return new HudTable.Row(sampleId(name), name, distance, HudTable.distanceText(distance));
+	}
+
+	private static HudTable.Row sample(String name, Component elsewhere) {
+		return new HudTable.Row(sampleId(name), name, Double.POSITIVE_INFINITY, elsewhere);
+	}
+
+	private static UUID sampleId(String name) {
+		return UUID.nameUUIDFromBytes(("beaconbuddies:" + name).getBytes());
 	}
 }
