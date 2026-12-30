@@ -36,6 +36,7 @@ final class ServerLink {
 	private final DeathBook deaths = new DeathBook();
 	private final Map<UUID, PlayerSession> sessions = new HashMap<>();
 	private int ticks;
+	private boolean syncNow;
 
 	ServerLink(MinecraftServer server, ServerConfig config) {
 		this.server = server;
@@ -53,7 +54,7 @@ final class ServerLink {
 	void join(ServerPlayer player) {
 		PlayerSession session = new PlayerSession(player.connection);
 		sessions.put(player.getUUID(), session);
-		welcome(player, session, now());
+		welcome(player, session);
 	}
 
 	void quit(UUID player, Object connection) {
@@ -65,7 +66,8 @@ final class ServerLink {
 	}
 
 	void tick() {
-		if (++ticks % SYNC_TICKS == 0) {
+		if (++ticks % SYNC_TICKS == 0 || syncNow) {
+			syncNow = false;
 			sync();
 		}
 	}
@@ -76,10 +78,10 @@ final class ServerLink {
 			return;
 		}
 		long now = now();
-		session.setVisible(visible, now);
+		session.setVisible(visible);
 		if (!visible) {
 			deaths.remove(player.getUUID());
-			sendBuddies(player, session, List.of(), now);
+			sendBuddies(player, session, List.of());
 			sendDeaths(player, session, now);
 		}
 	}
@@ -108,7 +110,9 @@ final class ServerLink {
 			}
 			case ACCEPT -> {
 				UUID inviter = findWelcomed(request.player());
-				yield tellIfFailed(player, inviter != null && groups.accept(player.getUUID(), player.getScoreboardName(), inviter, now), "no_invite", request.player());
+				boolean accepted = inviter != null && groups.accept(player.getUUID(), player.getScoreboardName(), inviter, now);
+				tell(player, accepted ? "invite.accepted" : "no_invite", request.player());
+				yield accepted;
 			}
 			case KICK -> tellIfFailed(player, groups.kick(player.getUUID(), request.player()), "cannot_kick", request.player());
 			case LEAVE -> tellIfFailed(player, groups.leave(player.getUUID()), "no_group");
@@ -124,7 +128,11 @@ final class ServerLink {
 	void chat(ServerPlayer sender, String rawText) {
 		PlayerSession session = sessions.get(sender.getUUID());
 		if (!config.enabled || session == null || !session.isVisible()
-				|| hasGroups() && !groups.isInGroup(sender.getUUID()) || !session.chat.allow(now())) {
+				|| hasGroups() && !groups.isInGroup(sender.getUUID())) {
+			return;
+		}
+		if (!session.chat.allow(now())) {
+			tell(sender, "too_fast");
 			return;
 		}
 		String text = ChatCleaner.clean(rawText);
@@ -144,31 +152,36 @@ final class ServerLink {
 
 	void die(ServerPlayer player) {
 		PlayerSession session = sessions.get(player.getUUID());
-		if (!config.enabled || !config.deathMarkers || session == null || !isShared(player, session, now())
+		if (!config.enabled || !config.deathMarkers || session == null || !isShared(player, session)
 				|| player.level().getGameRules().get(GameRules.KEEP_INVENTORY)) {
 			return;
 		}
 		deaths.add(locate(player), now());
-		sync();
+		syncNow = true;
 	}
 
 	private void sync() {
+		List<ServerPlayer> players = server.getPlayerList().getPlayers();
+		for (ServerPlayer player : players) {
+			PlayerSession session = sessions.get(player.getUUID());
+			if (session != null) {
+				welcome(player, session);
+			}
+		}
 		if (!config.enabled) {
 			return;
 		}
 		long now = now();
 		groups.expireInvites(now);
 		deaths.expire(now);
-		List<ServerPlayer> players = server.getPlayerList().getPlayers();
 		List<BuddyData> shared = new ArrayList<>();
 		for (ServerPlayer player : players) {
 			PlayerSession session = sessions.get(player.getUUID());
 			if (session == null) {
 				continue;
 			}
-			welcome(player, session, now);
 			BuddyData where = locate(player);
-			if (isShared(player, session, now)) {
+			if (isShared(player, session)) {
 				shared.add(where);
 			}
 			if (player.isAlive()) {
@@ -179,17 +192,17 @@ final class ServerLink {
 			PlayerSession session = sessions.get(player.getUUID());
 			if (session != null && session.isWelcomed()) {
 				sendGroup(player, session);
-				sendBuddies(player, session, shared, now);
+				sendBuddies(player, session, shared);
 				sendDeaths(player, session, now);
 			}
 		}
 	}
 
-	private void welcome(ServerPlayer player, PlayerSession session, long now) {
+	private void welcome(ServerPlayer player, PlayerSession session) {
 		if (session.isWelcomed() || !ServerPlayNetworking.canSend(player, PolicyPayload.TYPE)) {
 			return;
 		}
-		session.welcome(now);
+		session.welcome();
 		send(player, new PolicyPayload(PolicyPayload.PROTOCOL, config.enabled, config.allowGlow));
 		if (hasGroups() && groups.rename(player.getUUID(), player.getScoreboardName())) {
 			store.save(groups.export());
@@ -211,9 +224,9 @@ final class ServerLink {
 		}
 	}
 
-	private void sendBuddies(ServerPlayer player, PlayerSession session, List<BuddyData> shared, long now) {
+	private void sendBuddies(ServerPlayer player, PlayerSession session, List<BuddyData> shared) {
 		List<BuddyData> buddies = new ArrayList<>();
-		if (session.isActive(now)) {
+		if (isShared(player, session)) {
 			for (BuddyData buddy : shared) {
 				if (!buddy.uuid().equals(player.getUUID()) && areTogether(player.getUUID(), buddy.uuid())) {
 					buddies.add(buddy);
@@ -227,14 +240,14 @@ final class ServerLink {
 	}
 
 	private void sendDeaths(ServerPlayer player, PlayerSession session, long now) {
-		boolean active = session.isActive(now);
+		boolean active = isShared(player, session);
 		deaths.sync(session.shownDeaths, owner -> active && areTogether(player.getUUID(), owner),
 				death -> send(player, new DeathPayload(death.where(), death.secondsLeft(now))),
 				death -> send(player, new DeathPayload(death.where(), 0)));
 	}
 
-	private boolean isShared(ServerPlayer player, PlayerSession session, long now) {
-		return session.isActive(now) && !player.isSpectator() && !player.isInvisible();
+	private boolean isShared(ServerPlayer player, PlayerSession session) {
+		return session.takesPart(player.isSpectator() || player.isInvisible());
 	}
 
 	private boolean areTogether(UUID a, UUID b) {

@@ -11,7 +11,6 @@ import java.util.UUID;
 final class PlayerSession {
 	private static final int REQUESTS = 5;
 	private static final long WINDOW_MILLIS = 5_000L;
-	private static final long VISIBILITY_GRACE_MILLIS = 1_000L;
 
 	final Object connection;
 	final RateLimiter actions = new RateLimiter(REQUESTS, WINDOW_MILLIS);
@@ -20,21 +19,18 @@ final class PlayerSession {
 	List<BuddyData> sentBuddies = List.of();
 	GroupPayload sentGroup;
 	private boolean welcomed;
-	private boolean visible = true;
-	private long activeFrom;
+	private boolean visible;
 
 	PlayerSession(Object connection) {
 		this.connection = connection;
 	}
 
-	void welcome(long now) {
+	void welcome() {
 		welcomed = true;
-		activeFrom = now + VISIBILITY_GRACE_MILLIS;
 	}
 
-	void setVisible(boolean visible, long now) {
+	void setVisible(boolean visible) {
 		this.visible = visible;
-		activeFrom = now;
 	}
 
 	boolean isWelcomed() {
@@ -45,7 +41,7 @@ final class PlayerSession {
 		return welcomed && visible;
 	}
 
-	boolean isActive(long now) {
-		return isVisible() && now >= activeFrom;
+	boolean takesPart(boolean hidden) {
+		return isVisible() && !hidden;
 	}
 }

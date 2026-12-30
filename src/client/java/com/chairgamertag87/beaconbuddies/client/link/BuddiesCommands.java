@@ -138,7 +138,7 @@ public final class BuddiesCommands {
 		if (!contains(invites, from)) {
 			return fail(ctx, "beaconbuddies.group.invite.unknown", from);
 		}
-		return act(ctx, GroupActionPayload.Action.ACCEPT, from, "beaconbuddies.group.invite.accepted");
+		return act(ctx, GroupActionPayload.Action.ACCEPT, from, null);
 	}
 
 	private static int kick(CommandContext<FabricClientCommandSource> ctx, String player) {
