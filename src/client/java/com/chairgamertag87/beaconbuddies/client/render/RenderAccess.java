@@ -118,7 +118,7 @@ final class RenderAccess {
 	}
 
 	private static boolean isHudHidden() {
-		return Minecraft.getInstance().gui.hud.isHidden();
+		return Minecraft.getInstance().options.hideGui;
 	}
 
 	private static boolean isBlinded() {
@@ -176,7 +176,7 @@ final class RenderAccess {
 	}
 
 	private static Camera camera() {
-		return Minecraft.getInstance().gameRenderer.mainCamera();
+		return Minecraft.getInstance().gameRenderer.getMainCamera();
 	}
 
 	static int guiWidth() {

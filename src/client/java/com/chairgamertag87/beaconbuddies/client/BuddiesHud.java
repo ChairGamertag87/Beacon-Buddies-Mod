@@ -44,7 +44,7 @@ public class BuddiesHud implements HudElement {
 	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
 		BuddiesConfig config = BuddiesConfig.get();
-		if (client.gui.hud.isHidden() || !config.hudVisible || !BuddiesSession.isEnabled()) {
+		if (client.options.hideGui || !config.hudVisible || !BuddiesSession.isEnabled()) {
 			return;
 		}
 		int top = config.hudPosition == BuddiesConfig.HudPosition.TOP_RIGHT ? topBelowEffects(client) : MARGIN;

@@ -34,7 +34,7 @@ public class BeaconBuddiesClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (menuKey.consumeClick()) {
-				client.gui.setScreen(new BuddiesSettingsScreen(client.gui.screen()));
+				client.setScreen(new BuddiesSettingsScreen(client.screen));
 			}
 			BuddiesSession.tick(client);
 		});
