@@ -6,6 +6,8 @@ import com.chairgamertag87.beaconbuddies.client.BuddiesSession;
 import com.chairgamertag87.beaconbuddies.client.DimensionNames;
 import com.chairgamertag87.beaconbuddies.client.HudTable;
 import com.chairgamertag87.beaconbuddies.client.PortalRoute;
+import com.chairgamertag87.beaconbuddies.client.link.LinkStatus;
+import com.chairgamertag87.beaconbuddies.network.GroupPayload;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -136,19 +138,37 @@ public class BuddiesSettingsScreen extends Screen {
 	}
 
 	private Component connectionStatus() {
-		String key;
-		if (!BuddiesSession.isInGame()) {
-			key = "beaconbuddies.setting.multiplayer_only";
-		} else if (BuddiesSession.isRelayDown()) {
-			key = "beaconbuddies.setting.offline";
-		} else {
-			key = BuddiesSession.isEnabled() ? "beaconbuddies.screen.connection.active" : "beaconbuddies.screen.connection.inactive";
+		if (BuddiesSession.isRelayDown()) {
+			return Component.translatable("beaconbuddies.setting.offline");
 		}
-		return Component.translatable(key);
+		return Component.translatable(switch (BuddiesSession.status()) {
+			case SOLO -> "beaconbuddies.setting.multiplayer_only";
+			case WAITING -> "beaconbuddies.screen.connection.waiting";
+			case BLOCKED -> "beaconbuddies.screen.connection.blocked";
+			case INCOMPATIBLE -> "beaconbuddies.screen.connection.incompatible";
+			case NO_SERVER_MOD, RELAY_OFF, NO_GROUP -> "beaconbuddies.screen.connection.no_server_mod";
+			case SERVER -> BuddiesSession.isEnabled() ? "beaconbuddies.screen.connection.server" : "beaconbuddies.screen.connection.inactive";
+			case RELAY, OFF -> BuddiesSession.isEnabled() ? "beaconbuddies.screen.connection.relay" : "beaconbuddies.screen.connection.inactive";
+		});
 	}
 
 	private Component groupStatus() {
-		return Component.empty();
+		String code = BuddiesSession.relayGroupCode();
+		if (code != null) {
+			return Component.translatable("beaconbuddies.screen.group.code", code);
+		}
+		GroupPayload group = BuddiesSession.group();
+		if (group == null) {
+			return BuddiesSession.status() == LinkStatus.NO_GROUP
+					? Component.translatable("beaconbuddies.screen.group.none")
+					: Component.empty();
+		}
+		if (group.everyone()) {
+			return Component.translatable("beaconbuddies.screen.group.everyone");
+		}
+		return group.members().isEmpty()
+				? Component.translatable("beaconbuddies.screen.group.none")
+				: Component.translatable("beaconbuddies.screen.group.members", group.members().size());
 	}
 
 	@Override

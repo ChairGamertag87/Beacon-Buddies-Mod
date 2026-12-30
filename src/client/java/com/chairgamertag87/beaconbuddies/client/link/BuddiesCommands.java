@@ -2,7 +2,7 @@ package com.chairgamertag87.beaconbuddies.client.link;
 
 import com.chairgamertag87.beaconbuddies.client.BuddiesConfig;
 import com.chairgamertag87.beaconbuddies.client.BuddiesSession;
-import com.chairgamertag87.beaconbuddies.client.BuddyList;
+import com.chairgamertag87.beaconbuddies.client.HudTable;
 import com.chairgamertag87.beaconbuddies.network.GroupActionPayload;
 import com.chairgamertag87.beaconbuddies.network.GroupPayload;
 import com.mojang.brigadier.CommandDispatcher;
@@ -100,15 +100,12 @@ public final class BuddiesCommands {
 		if (!BuddiesSession.isEnabled()) {
 			return status(ctx);
 		}
-		List<BuddyList.Entry> entries = BuddyList.sorted(Minecraft.getInstance());
-		if (entries.isEmpty()) {
+		List<HudTable.Row> rows = HudTable.rows(Minecraft.getInstance());
+		if (rows.isEmpty()) {
 			return ok(ctx, "beaconbuddies.list.empty");
 		}
-		for (BuddyList.Entry entry : entries) {
-			String name = entry.buddy().name();
-			ok(ctx, entry.otherDimension()
-					? Component.translatable("beaconbuddies.list.other_dimension", name)
-					: Component.translatable("beaconbuddies.list.entry", name, Math.round(entry.distance())));
+		for (HudTable.Row row : rows) {
+			ok(ctx, "beaconbuddies.list.entry", row.name(), row.detail());
 		}
 		return 1;
 	}
@@ -123,7 +120,7 @@ public final class BuddiesCommands {
 		if (contains(members(), player)) {
 			return fail(ctx, "beaconbuddies.group.already_member", player);
 		}
-		return act(ctx, GroupActionPayload.Action.INVITE, player, "beaconbuddies.group.invite.sent");
+		return act(ctx, GroupActionPayload.Action.INVITE, player, null);
 	}
 
 	private static int accept(CommandContext<FabricClientCommandSource> ctx, String player) {
@@ -235,7 +232,7 @@ public final class BuddiesCommands {
 		if (!BuddiesSession.sendGroupAction(action, player)) {
 			return fail(ctx, unavailable());
 		}
-		return ok(ctx, key, player);
+		return key == null ? 1 : ok(ctx, key, player);
 	}
 
 	private static boolean hasServerGroups() {
