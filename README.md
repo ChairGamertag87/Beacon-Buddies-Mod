@@ -4,6 +4,8 @@ Find your friends at a glance. A Fabric mod for Minecraft **26.4.1** that puts a
 
 [Version française](#version-française)
 
+![Four friends with a colored beam, a label and their distance, and the friends list in the corner](docs/beams.webp)
+
 ## What it does
 
 - **Beacon beams**: each friend has a beam in their own color, with a label.
@@ -12,6 +14,10 @@ Find your friends at a glance. A Fabric mod for Minecraft **26.4.1** that puts a
 - **Shared death markers**: when a friend dies, the place is marked for a limited time. Needs the mod on the server. Nothing is marked when `keepInventory` is on.
 - **Glowing outline**: off unless the server allows it.
 - **Always mutual**: you only see players who can see you. Turn the mod off and you disappear from their screen too. While you are invisible or in spectator mode, you are not shown and you see nobody.
+
+| Death marker | Friends in the Nether |
+|---|---|
+| ![A red beam with a timer where a friend died](docs/death-marker.webp) | ![Beams in the Nether, and the portal coordinates of a friend in the Overworld](docs/nether.webp) |
 
 ## Installation
 
@@ -28,12 +34,16 @@ Requires [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer, [Fabric API
 
 Press `G` to open the settings, or use the Mod Menu button. The key can be changed in **Options > Controls**.
 
+![The settings screen](docs/settings.webp)
+
 | Command | Action |
 |---|---|
 | `/buddies` | Show the current state |
 | `/buddies on`, `off`, `toggle` | Turn the mod on or off |
 | `/buddies list` | List your friends and their distance in the chat |
 | `/b <message>` | Send a message to your group only |
+
+![Group messages in the chat](docs/group-chat.webp)
 
 On a server that has the mod and uses private groups (`everyoneTogether` set to `false`):
 
