@@ -2,7 +2,6 @@ package com.chairgamertag87.beaconbuddies.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -56,7 +55,7 @@ public class BuddiesHud implements HudElement {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		Minecraft client = Minecraft.getInstance();
 		BuddiesConfig config = BuddiesConfig.get();
 		if (client.gui.hud.isHidden() || !config.hudVisible || !BuddiesSession.isEnabled()) {

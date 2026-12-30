@@ -1,6 +1,6 @@
 # Beacon Buddies
 
-Mod Fabric **client** pour Minecraft **26.3**. Active le mode, et tu vois en glowing les autres joueurs du serveur qui l'ont activé aussi. Un tableau en haut de l'écran affiche leur distance, leur temps de jeu et leurs blocs posés.
+Mod Fabric **client** pour Minecraft **26.4**. Active le mode, et tu vois en glowing les autres joueurs du serveur qui l'ont activé aussi. Un tableau en haut de l'écran affiche leur distance, leur temps de jeu et leurs blocs posés.
 
 Il marche sur n'importe quel serveur : rien à installer côté serveur, tout passe par un petit relais WebSocket.
 
@@ -24,7 +24,7 @@ Il marche sur n'importe quel serveur : rien à installer côté serveur, tout pa
 
 ## Installation
 
-1. Installe [Fabric Loader](https://fabricmc.net/use/) 0.20.1 ou plus récent pour Minecraft 26.3.
+1. Installe [Fabric Loader](https://fabricmc.net/use/) 0.20.1 ou plus récent pour Minecraft 26.4.
 2. Mets [Fabric API](https://modrinth.com/mod/fabric-api) dans ton dossier `mods`.
 3. Mets le `.jar` de Beacon Buddies dans ton dossier `mods`.
 

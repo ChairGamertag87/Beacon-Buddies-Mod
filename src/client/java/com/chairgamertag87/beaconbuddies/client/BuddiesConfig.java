@@ -8,7 +8,6 @@ import com.google.gson.JsonParseException;
 import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.world.scores.TeamColor;
-import net.minecraft.util.Mth;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -94,7 +93,7 @@ public final class BuddiesConfig {
 		if (hudPosition == null) {
 			hudPosition = HudPosition.TOP_RIGHT;
 		}
-		maxRows = Mth.clamp(maxRows, MIN_ROWS, MAX_ROWS);
+		maxRows = Math.clamp(maxRows, MIN_ROWS, MAX_ROWS);
 		glowColor = glowTeamColor().getSerializedName();
 	}
 }

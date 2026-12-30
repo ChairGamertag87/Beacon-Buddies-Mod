@@ -37,10 +37,10 @@ public class BuddiesButton extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 		Component text = label.get();
 		setMessage(text);
-		boolean highlighted = active && isHoveredOrFocused();
+		boolean highlighted = active && (isHovered() || isFocused());
 		graphics.fill(getX(), getY(), getRight(), getBottom(), !active ? BG_DISABLED : highlighted ? BG_HOVER : BG);
 		graphics.outline(getX(), getY(), width, height, highlighted ? BORDER_HOVER : BuddiesHud.BORDER);
 

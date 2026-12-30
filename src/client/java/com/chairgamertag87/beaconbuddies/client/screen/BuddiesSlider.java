@@ -9,7 +9,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
@@ -34,11 +33,11 @@ public class BuddiesSlider extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 		int current = value.getAsInt();
 		Component text = label.apply(current);
 		setMessage(text);
-		boolean highlighted = isHoveredOrFocused();
+		boolean highlighted = isHovered() || isFocused();
 		graphics.fill(getX(), getY(), getRight(), getBottom(), highlighted ? BuddiesButton.BG_HOVER : BuddiesButton.BG);
 
 		int fillRight = getX() + Math.round((width - 1) * (current - min) / (float) (max - min));
@@ -61,7 +60,7 @@ public class BuddiesSlider extends AbstractWidget {
 	}
 
 	private void setFromMouse(double mouseX) {
-		double ratio = Mth.clamp((mouseX - getX()) / (width - 1), 0.0, 1.0);
+		double ratio = Math.clamp((mouseX - getX()) / (width - 1), 0.0, 1.0);
 		int next = min + (int) Math.round(ratio * (max - min));
 		if (next != value.getAsInt()) {
 			onChange.accept(next);
