@@ -4,7 +4,7 @@ import com.chairgamertag87.beaconbuddies.client.BuddiesHud;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -28,16 +28,16 @@ public class BuddiesButton extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		Component text = label.get();
 		setMessage(text);
-		boolean highlighted = active && (isHovered() || isFocused());
+		boolean highlighted = active && isHoveredOrFocused();
 		graphics.fill(getX(), getY(), getRight(), getBottom(), !active ? BG_DISABLED : highlighted ? BG_HOVER : BG);
-		graphics.outline(getX(), getY(), width, height, highlighted ? BORDER_HOVER : BuddiesHud.BORDER);
+		graphics.renderOutline(getX(), getY(), width, height, highlighted ? BORDER_HOVER : BuddiesHud.BORDER);
 
 		Font font = Minecraft.getInstance().font;
 		int textY = getY() + (height - font.lineHeight) / 2 + 1;
-		graphics.text(font, text, getX() + (width - font.width(text)) / 2, textY, active ? BuddiesHud.TEXT : BuddiesHud.MUTED, true);
+		graphics.drawString(font, text, getX() + (width - font.width(text)) / 2, textY, active ? BuddiesHud.TEXT : BuddiesHud.MUTED, true);
 	}
 
 	@Override

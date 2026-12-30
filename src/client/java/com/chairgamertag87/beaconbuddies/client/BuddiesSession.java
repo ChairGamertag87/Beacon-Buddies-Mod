@@ -335,12 +335,12 @@ public final class BuddiesSession {
 	}
 
 	private static void showSystem(Component text) {
-		Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(text);
+		Minecraft.getInstance().gui.getChat().addMessage(text);
 	}
 
 	private static void message(Minecraft client, Component text) {
 		if (client.player != null) {
-			client.player.sendOverlayMessage(text);
+			client.player.displayClientMessage(text, true);
 		}
 	}
 

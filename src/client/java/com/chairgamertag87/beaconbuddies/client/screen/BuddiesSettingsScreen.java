@@ -9,7 +9,7 @@ import com.chairgamertag87.beaconbuddies.client.PortalRoute;
 import com.chairgamertag87.beaconbuddies.client.link.LinkStatus;
 import com.chairgamertag87.beaconbuddies.network.GroupPayload;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -183,11 +183,11 @@ public class BuddiesSettingsScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics) {
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		int right = panelLeft + panelWidth;
 		BuddiesHud.drawTitleBar(graphics, font, panelLeft, right, panelTop, Component.translatable("beaconbuddies.hud.title"), title);
 		graphics.fill(panelLeft, panelTop + BuddiesHud.TITLE_HEIGHT, right, panelTop + panelHeight, PANEL_BG);
-		graphics.outline(panelLeft - 1, panelTop - 1, panelWidth + 2, panelHeight + 2, BuddiesHud.BORDER);
+		graphics.renderOutline(panelLeft - 1, panelTop - 1, panelWidth + 2, panelHeight + 2, BuddiesHud.BORDER);
 
 		drawLabel(graphics, connectionStatus(), rightColumn, statusTop, BuddiesHud.ACCENT);
 		drawLabel(graphics, groupStatus(), rightColumn, statusTop + ROW_STEP, BuddiesHud.TEXT);
@@ -199,19 +199,19 @@ public class BuddiesSettingsScreen extends Screen {
 			drawLabel(graphics, label.text(), label.x(), label.y(), BuddiesHud.TEXT);
 		}
 		if (!glow.active) {
-			graphics.textWithWordWrap(font, Component.translatable("beaconbuddies.setting.glow.locked"), rightColumn, glow.getBottom() + 1, columnWidth, BuddiesHud.MUTED);
+			graphics.drawWordWrap(font, Component.translatable("beaconbuddies.setting.glow.locked"), rightColumn, glow.getBottom() + 1, columnWidth, BuddiesHud.MUTED);
 		}
 		if (showPreview) {
 			drawPreview(graphics, optionsTop + ROW_STEP * OPTION_ROWS);
 		}
-		super.extractRenderState(graphics);
+		super.render(graphics, mouseX, mouseY, partialTick);
 	}
 
-	private void drawLabel(GuiGraphicsExtractor graphics, Component text, int x, int y, int color) {
-		graphics.text(font, text, x, y + (CONTROL_HEIGHT - font.lineHeight) / 2 + 1, color, true);
+	private void drawLabel(GuiGraphics graphics, Component text, int x, int y, int color) {
+		graphics.drawString(font, text, x, y + (CONTROL_HEIGHT - font.lineHeight) / 2 + 1, color, true);
 	}
 
-	private void drawPreview(GuiGraphicsExtractor graphics, int top) {
+	private void drawPreview(GuiGraphics graphics, int top) {
 		int right = rightColumn + columnWidth;
 		drawSection(graphics, Component.translatable("beaconbuddies.screen.preview"), leftColumn, right, top);
 		graphics.pose().pushMatrix();
@@ -221,13 +221,13 @@ public class BuddiesSettingsScreen extends Screen {
 		graphics.pose().popMatrix();
 	}
 
-	private void drawSection(GuiGraphicsExtractor graphics, Component label, int left, int right, int y) {
+	private void drawSection(GuiGraphics graphics, Component label, int left, int right, int y) {
 		int labelWidth = font.width(label);
 		int center = (left + right) / 2;
 		int lineY = y + font.lineHeight / 2;
-		graphics.horizontalLine(left, center - labelWidth / 2 - 5, lineY, SECTION_LINE);
-		graphics.horizontalLine(center + labelWidth / 2 + 4, right - 1, lineY, SECTION_LINE);
-		graphics.centeredText(font, label, center, y, BuddiesHud.MUTED);
+		graphics.hLine(left, center - labelWidth / 2 - 5, lineY, SECTION_LINE);
+		graphics.hLine(center + labelWidth / 2 + 4, right - 1, lineY, SECTION_LINE);
+		graphics.drawCenteredString(font, label, center, y, BuddiesHud.MUTED);
 	}
 
 	@Override
@@ -237,7 +237,7 @@ public class BuddiesSettingsScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 
 	@Override

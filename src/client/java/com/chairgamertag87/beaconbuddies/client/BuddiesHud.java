@@ -2,10 +2,11 @@ package com.chairgamertag87.beaconbuddies.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
@@ -40,17 +41,17 @@ public class BuddiesHud implements HudElement {
 	private static final int FAR = 0xFFE5574E;
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics) {
+	public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
 		BuddiesConfig config = BuddiesConfig.get();
-		if (client.gui.hud.isHidden() || !config.hudVisible || !BuddiesSession.isEnabled()) {
+		if (client.options.hideGui || !config.hudVisible || !BuddiesSession.isEnabled()) {
 			return;
 		}
 		int top = config.hudPosition == BuddiesConfig.HudPosition.TOP_RIGHT ? topBelowEffects(client) : MARGIN;
 		drawList(graphics, client.font, HudTable.rows(client), MARGIN, graphics.guiWidth() - MARGIN, top, config);
 	}
 
-	public static void drawList(GuiGraphicsExtractor graphics, Font font, List<HudTable.Row> rows, int areaLeft, int areaRight, int top, BuddiesConfig config) {
+	public static void drawList(GuiGraphics graphics, Font font, List<HudTable.Row> rows, int areaLeft, int areaRight, int top, BuddiesConfig config) {
 		if (rows.isEmpty()) {
 			return;
 		}
@@ -77,24 +78,24 @@ public class BuddiesHud implements HudElement {
 		for (HudTable.Row row : shown) {
 			graphics.fill(left, y, left + EDGE_WIDTH, y + ROW_HEIGHT, 0xFF000000 | BuddyColors.of(row.uuid()));
 			if (config.showHeads) {
-				PlayerFaceExtractor.extractRenderState(graphics, skinOf(connection, row.uuid()), left + EDGE_WIDTH + 3, y + (ROW_HEIGHT - HEAD_SIZE) / 2, HEAD_SIZE);
+				PlayerFaceRenderer.draw(graphics, skinOf(connection, row.uuid()), left + EDGE_WIDTH + 3, y + (ROW_HEIGHT - HEAD_SIZE) / 2, HEAD_SIZE);
 			}
-			graphics.text(font, row.name(), left + nameOffset, y + textOffset, TEXT, true);
-			graphics.text(font, row.detail(), right - PADDING - font.width(row.detail()), y + textOffset, detailColor(row, config), true);
+			graphics.drawString(font, row.name(), left + nameOffset, y + textOffset, TEXT, true);
+			graphics.drawString(font, row.detail(), right - PADDING - font.width(row.detail()), y + textOffset, detailColor(row, config), true);
 			y += ROW_HEIGHT;
 		}
 		if (hidden > 0) {
-			graphics.text(font, more, left + nameOffset, y + textOffset, ELSEWHERE, true);
+			graphics.drawString(font, more, left + nameOffset, y + textOffset, ELSEWHERE, true);
 		}
 	}
 
-	public static void drawTitleBar(GuiGraphicsExtractor graphics, Font font, int left, int right, int top, Component title, Component trailing) {
+	public static void drawTitleBar(GuiGraphics graphics, Font font, int left, int right, int top, Component title, Component trailing) {
 		graphics.fill(left, top, right, top + TITLE_HEIGHT, TITLE_BG);
-		graphics.horizontalLine(left, right - 1, top, TITLE_HIGHLIGHT);
+		graphics.hLine(left, right - 1, top, TITLE_HIGHLIGHT);
 		int textY = top + (TITLE_HEIGHT - font.lineHeight) / 2 + 1;
 		drawDiamond(graphics, left + PADDING + 2, top + TITLE_HEIGHT / 2);
-		graphics.text(font, title, left + PADDING + 8, textY, TEXT, true);
-		graphics.text(font, trailing, right - PADDING - font.width(trailing), textY, ACCENT, true);
+		graphics.drawString(font, title, left + PADDING + 8, textY, TEXT, true);
+		graphics.drawString(font, trailing, right - PADDING - font.width(trailing), textY, ACCENT, true);
 	}
 
 	private static int topBelowEffects(Minecraft client) {
@@ -136,7 +137,7 @@ public class BuddiesHud implements HudElement {
 		return info != null ? info.getSkin() : DefaultPlayerSkin.get(uuid);
 	}
 
-	private static void drawDiamond(GuiGraphicsExtractor graphics, int cx, int cy) {
+	private static void drawDiamond(GuiGraphics graphics, int cx, int cy) {
 		graphics.fill(cx, cy - 2, cx + 1, cy + 3, ACCENT);
 		graphics.fill(cx - 1, cy - 1, cx + 2, cy + 2, ACCENT);
 		graphics.fill(cx - 2, cy, cx + 3, cy + 1, ACCENT);

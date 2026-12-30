@@ -1,21 +1,24 @@
 package com.chairgamertag87.beaconbuddies.client.render;
 
 import com.chairgamertag87.beaconbuddies.BeaconBuddies;
+import com.chairgamertag87.beaconbuddies.client.mixin.GameRendererAccessor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -28,6 +31,7 @@ import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.UUID;
 
@@ -52,12 +56,13 @@ final class RenderAccess {
 	private static final Layer[] LAYERS = Layer.values();
 
 	private static final Matrix4f VIEW_PROJECTION = new Matrix4f();
+	private static final Quaternionf VIEW_ROTATION = new Quaternionf();
 
 	private static Client client;
 	private static SubmitNodeCollector.CustomGeometryRenderer[] painters;
 	private static PoseStack.Pose pose;
 	private static VertexConsumer buffer;
-	private static GuiGraphicsExtractor graphics;
+	private static GuiGraphics graphics;
 
 	private RenderAccess() {
 	}
@@ -75,22 +80,22 @@ final class RenderAccess {
 			};
 		}
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> client.tick());
-		LevelRenderEvents.COLLECT_SUBMITS.register(RenderAccess::submitBeams);
-		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, BeaconBuddies.id("beam_labels"), RenderAccess::extractLabels);
+		WorldRenderEvents.BEFORE_ENTITIES.register(RenderAccess::submitBeams);
+		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, BeaconBuddies.id("beam_labels"), RenderAccess::drawLabels);
 	}
 
-	private static void submitBeams(LevelSubmitContext context) {
+	private static void submitBeams(WorldRenderContext context) {
 		if (isHudHidden() || isBlinded() || !client.prepareBeams()) {
 			return;
 		}
 		for (Layer layer : LAYERS) {
 			if (client.uses(layer)) {
-				context.submitNodeCollector().submitCustomGeometry(context.poseStack(), renderType(layer), painters[layer.ordinal()]);
+				context.commandQueue().submitCustomGeometry(context.matrices(), renderType(layer), painters[layer.ordinal()]);
 			}
 		}
 	}
 
-	private static void extractLabels(GuiGraphicsExtractor current) {
+	private static void drawLabels(GuiGraphics current, DeltaTracker deltaTracker) {
 		if (isHudHidden() || isBlinded()) {
 			return;
 		}
@@ -117,7 +122,7 @@ final class RenderAccess {
 	}
 
 	private static boolean isHudHidden() {
-		return Minecraft.getInstance().gui.hud.isHidden();
+		return Minecraft.getInstance().options.hideGui;
 	}
 
 	private static boolean isBlinded() {
@@ -155,7 +160,7 @@ final class RenderAccess {
 	}
 
 	static double tanHalfFov() {
-		return Math.tan(Math.toRadians(camera().getFov()) * 0.5);
+		return Math.tan(Math.toRadians(fov()) * 0.5);
 	}
 
 	static int renderDistanceBlocks() {
@@ -171,11 +176,17 @@ final class RenderAccess {
 	}
 
 	static Matrix4f viewProjection() {
-		return camera().getViewRotationProjectionMatrix(VIEW_PROJECTION);
+		GameRenderer renderer = Minecraft.getInstance().gameRenderer;
+		return VIEW_PROJECTION.set(renderer.getProjectionMatrix(fov())).rotate(camera().rotation().conjugate(VIEW_ROTATION));
+	}
+
+	private static float fov() {
+		Minecraft minecraft = Minecraft.getInstance();
+		return ((GameRendererAccessor) minecraft.gameRenderer).beaconbuddies$getFov(camera(), minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true), true);
 	}
 
 	private static Camera camera() {
-		return Minecraft.getInstance().gameRenderer.mainCamera();
+		return Minecraft.getInstance().gameRenderer.getMainCamera();
 	}
 
 	static int guiWidth() {
@@ -204,7 +215,7 @@ final class RenderAccess {
 	}
 
 	static void text(String text, int x, int y, int color) {
-		graphics.text(Minecraft.getInstance().font, text, x, y, color, true);
+		graphics.drawString(Minecraft.getInstance().font, text, x, y, color, true);
 	}
 
 	static int textWidth(String text) {
@@ -215,6 +226,6 @@ final class RenderAccess {
 		ClientPacketListener connection = Minecraft.getInstance().getConnection();
 		PlayerInfo info = connection != null ? connection.getPlayerInfo(uuid) : null;
 		PlayerSkin skin = info != null ? info.getSkin() : DefaultPlayerSkin.get(uuid);
-		PlayerFaceExtractor.extractRenderState(graphics, skin, x, y, size, color);
+		PlayerFaceRenderer.draw(graphics, skin, x, y, size, color);
 	}
 }

@@ -4,7 +4,7 @@ import com.chairgamertag87.beaconbuddies.client.BuddiesHud;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -33,20 +33,20 @@ public class BuddiesToggle extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		boolean on = value.getAsBoolean();
-		boolean highlighted = active && (isHovered() || isFocused());
+		boolean highlighted = active && isHoveredOrFocused();
 		setMessage(CommonComponents.optionNameValue(label, on ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF));
 
 		Font font = Minecraft.getInstance().font;
-		graphics.text(font, label, getX(), getY() + (height - font.lineHeight) / 2 + 1, active ? BuddiesHud.TEXT : BuddiesHud.MUTED, true);
+		graphics.drawString(font, label, getX(), getY() + (height - font.lineHeight) / 2 + 1, active ? BuddiesHud.TEXT : BuddiesHud.MUTED, true);
 
 		int left = getRight() - SWITCH_WIDTH;
 		int top = getY() + (height - SWITCH_HEIGHT) / 2;
 		int knobLeft = on ? getRight() - KNOB_WIDTH - 1 : left + 1;
 		graphics.fill(left, top, getRight(), top + SWITCH_HEIGHT, !active ? BuddiesButton.BG_DISABLED : on ? ON_BG : OFF_BG);
 		graphics.fill(knobLeft, top + 1, knobLeft + KNOB_WIDTH, top + SWITCH_HEIGHT - 1, active ? KNOB : OFF_BG);
-		graphics.outline(left - 1, top - 1, SWITCH_WIDTH + 2, SWITCH_HEIGHT + 2, highlighted ? BuddiesButton.BORDER_HOVER : BuddiesHud.BORDER);
+		graphics.renderOutline(left - 1, top - 1, SWITCH_WIDTH + 2, SWITCH_HEIGHT + 2, highlighted ? BuddiesButton.BORDER_HOVER : BuddiesHud.BORDER);
 	}
 
 	@Override

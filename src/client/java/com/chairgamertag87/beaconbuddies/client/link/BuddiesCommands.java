@@ -10,7 +10,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 
 import net.minecraft.ChatFormatting;
@@ -30,33 +30,33 @@ public final class BuddiesCommands {
 	}
 
 	public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
-		dispatcher.register(ClientCommands.literal("buddies")
+		dispatcher.register(ClientCommandManager.literal("buddies")
 				.executes(BuddiesCommands::status)
-				.then(ClientCommands.literal("on").executes(ctx -> run(() -> BuddiesSession.request(true))))
-				.then(ClientCommands.literal("off").executes(ctx -> run(() -> BuddiesSession.request(false))))
-				.then(ClientCommands.literal("toggle").executes(ctx -> run(BuddiesSession::toggle)))
-				.then(ClientCommands.literal("list").executes(BuddiesCommands::list))
-				.then(ClientCommands.literal("invite")
+				.then(ClientCommandManager.literal("on").executes(ctx -> run(() -> BuddiesSession.request(true))))
+				.then(ClientCommandManager.literal("off").executes(ctx -> run(() -> BuddiesSession.request(false))))
+				.then(ClientCommandManager.literal("toggle").executes(ctx -> run(BuddiesSession::toggle)))
+				.then(ClientCommandManager.literal("list").executes(BuddiesCommands::list))
+				.then(ClientCommandManager.literal("invite")
 						.then(player(BuddiesCommands::invitable).executes(ctx -> invite(ctx, name(ctx)))))
-				.then(ClientCommands.literal("accept")
+				.then(ClientCommandManager.literal("accept")
 						.executes(ctx -> accept(ctx, null))
 						.then(player(BuddiesCommands::invites).executes(ctx -> accept(ctx, name(ctx)))))
-				.then(ClientCommands.literal("kick")
+				.then(ClientCommandManager.literal("kick")
 						.then(player(BuddiesCommands::kickable).executes(ctx -> kick(ctx, name(ctx)))))
-				.then(ClientCommands.literal("leave").executes(BuddiesCommands::leave))
-				.then(ClientCommands.literal("create").executes(BuddiesCommands::create))
-				.then(ClientCommands.literal("join")
-						.then(ClientCommands.argument("code", StringArgumentType.greedyString())
+				.then(ClientCommandManager.literal("leave").executes(BuddiesCommands::leave))
+				.then(ClientCommandManager.literal("create").executes(BuddiesCommands::create))
+				.then(ClientCommandManager.literal("join")
+						.then(ClientCommandManager.argument("code", StringArgumentType.greedyString())
 								.executes(ctx -> join(ctx, StringArgumentType.getString(ctx, "code")))))
-				.then(ClientCommands.literal("code").executes(BuddiesCommands::code)));
+				.then(ClientCommandManager.literal("code").executes(BuddiesCommands::code)));
 
-		dispatcher.register(ClientCommands.literal("b")
-				.then(ClientCommands.argument("message", StringArgumentType.greedyString())
+		dispatcher.register(ClientCommandManager.literal("b")
+				.then(ClientCommandManager.argument("message", StringArgumentType.greedyString())
 						.executes(ctx -> chat(ctx, StringArgumentType.getString(ctx, "message")))));
 	}
 
 	private static RequiredArgumentBuilder<FabricClientCommandSource, String> player(Supplier<List<String>> names) {
-		return ClientCommands.argument("player", StringArgumentType.word()).suggests((ctx, builder) -> {
+		return ClientCommandManager.argument("player", StringArgumentType.word()).suggests((ctx, builder) -> {
 			String typed = builder.getRemainingLowerCase();
 			names.get().stream()
 					.filter(name -> name.toLowerCase(Locale.ROOT).startsWith(typed))
