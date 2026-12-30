@@ -33,6 +33,25 @@ Press `G` to open the settings, or use the Mod Menu button. The key can be chang
 | `/buddies` | Show the current state |
 | `/buddies on`, `off`, `toggle` | Turn the mod on or off |
 | `/buddies list` | List your friends and their distance in the chat |
+| `/b <message>` | Send a message to your group only |
+
+On a server that has the mod and uses private groups (`everyoneTogether` set to `false`):
+
+| Command | Action |
+|---|---|
+| `/buddies invite <player>` | Invite a player to your group. The invite lasts 5 minutes. |
+| `/buddies accept [player]` | Accept an invite. You leave your current group. |
+| `/buddies kick <player>` | Remove a player, if you created the group |
+| `/buddies leave` | Leave the group |
+
+On a server that does not have the mod:
+
+| Command | Action |
+|---|---|
+| `/buddies create` | Create a group and get a code to share |
+| `/buddies join <code>` | Join a friend's group |
+| `/buddies code` | Show the code again |
+| `/buddies leave` | Leave the group |
 
 ## For modpack makers
 
