@@ -9,9 +9,9 @@ Find your friends at a glance. A Fabric mod for Minecraft **26.4.1** that puts a
 - **Beacon beams**: each friend has a beam in their own color, with a label.
 - **Friends list**: a small list in a corner of the screen with each friend's head, name and distance, closest first. No friends, no list.
 - **Friends in another dimension**: the list shows which dimension they are in. Between the Overworld and the Nether, it also gives the coordinates to reach on your side to join them, for example `Nether, portal at 120 / -45`.
-- **Shared death markers**: when a friend dies, the place is marked for a limited time. Needs the mod on the server.
+- **Shared death markers**: when a friend dies, the place is marked for a limited time. Needs the mod on the server. Nothing is marked when `keepInventory` is on.
 - **Glowing outline**: off unless the server allows it.
-- **Always mutual**: you only see players who can see you. Turn the mod off and you disappear from their screen too.
+- **Always mutual**: you only see players who can see you. Turn the mod off and you disappear from their screen too. While you are invisible or in spectator mode, you are not shown and you see nobody.
 
 ## Installation
 
@@ -88,7 +88,7 @@ For example, `config/beaconbuddies-defaults.json`:
 | `deathMarkers` | `true` | Shared death markers |
 | `glow` | `true` | Glowing outline, only where the server allows it |
 | `relayEnabled` | `true` | Allow the fallback relay. `false` means the mod only works on servers that have it. |
-| `relayUrl` | `"wss://beaconbuddies.habibiserver.dev/beaconbuddies"` | Address of the relay |
+| `relayUrl` | `"wss://beaconbuddies.habibiserver.dev/beaconbuddies"` | Address of the relay. It must start with `wss://` (`ws://` only works on localhost). |
 | `relayGroups` | `{}` | Groups the player created or joined, by server address. Filled in by the mod and ignored in the defaults file: do not ship it. |
 
 ### Server file
@@ -104,7 +104,7 @@ For example, `config/beaconbuddies-defaults.json`:
 
 ## Privacy
 
-- **The server has the mod**: positions only go through the Minecraft server you are playing on. Nothing is sent anywhere else, and the relay is never contacted.
+- **The server has the mod**: positions only go through the Minecraft server you are playing on. Nothing is sent anywhere else, and the relay is never contacted. Group chat messages are written to the server log, like the normal chat.
 - **The server does not have the mod**: nothing is sent unless you create or join a group yourself. From then on, the mod connects to the relay for that server and sends your player name, your UUID, the server address, your position and dimension, and your group chat messages. Your Minecraft account is checked with Mojang; your access token is never sent to the relay.
 
 To stop using the relay, turn off "Fallback relay" in the settings.
