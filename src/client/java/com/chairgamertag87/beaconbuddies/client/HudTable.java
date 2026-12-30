@@ -11,15 +11,10 @@ import java.util.UUID;
 
 public final class HudTable {
 	public static final double NO_DISTANCE = Double.NaN;
-	public static final long UNKNOWN = -1;
 
-	public record Row(UUID uuid, String name, boolean self, boolean buddy, double distance, long sessionSeconds, long totalSeconds, long placed) {
+	public record Row(UUID uuid, String name, boolean self, boolean buddy, double distance) {
 		public boolean otherDimension() {
 			return Double.isInfinite(distance);
-		}
-
-		Row withPlaytime(long session, long total) {
-			return new Row(uuid, name, self, buddy, distance, session, total, placed);
 		}
 	}
 
@@ -32,15 +27,9 @@ public final class HudTable {
 		}
 		UUID selfId = client.player.getUUID();
 		Map<UUID, Row> rows = new LinkedHashMap<>();
-		rows.put(selfId, new Row(selfId, client.getUser().getName(), true, false, NO_DISTANCE, UNKNOWN, UNKNOWN, BlockStats.placed()));
+		rows.put(selfId, new Row(selfId, client.getUser().getName(), true, false, NO_DISTANCE));
 		for (BuddyList.Entry entry : BuddyList.sorted(client)) {
-			rows.putIfAbsent(entry.buddy().uuid(), new Row(entry.buddy().uuid(), entry.buddy().name(), false, true, entry.distance(), UNKNOWN, UNKNOWN, entry.buddy().placed()));
-		}
-		for (PlaytimeList.Entry entry : PlaytimeList.sorted()) {
-			Row row = rows.get(entry.uuid());
-			if (row != null) {
-				rows.put(entry.uuid(), row.withPlaytime(entry.sessionSeconds(), entry.totalSeconds()));
-			}
+			rows.putIfAbsent(entry.buddy().uuid(), new Row(entry.buddy().uuid(), entry.buddy().name(), false, true, entry.distance()));
 		}
 		return new ArrayList<>(rows.values());
 	}

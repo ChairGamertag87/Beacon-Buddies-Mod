@@ -15,7 +15,7 @@ public class EntityRendererMixin {
 	@WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getTeamColor()I"))
 	private int beaconbuddies$buddyOutlineColor(Entity entity, Operation<Integer> original) {
 		if (!entity.isCurrentlyGlowing() && BuddyGlow.shouldGlow(entity)) {
-			return BuddyGlow.color();
+			return BuddyGlow.color(entity);
 		}
 		return original.call(entity);
 	}

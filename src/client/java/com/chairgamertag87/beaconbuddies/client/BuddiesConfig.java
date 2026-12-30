@@ -7,20 +7,19 @@ import com.google.gson.JsonParseException;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.world.scores.TeamColor;
-
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 public final class BuddiesConfig {
 	public static final int MIN_ROWS = 3;
 	public static final int MAX_ROWS = 15;
-	public static final List<TeamColor> GLOW_COLORS = TeamColor.VALUES;
+	public static final String DEFAULT_RELAY_URL = "wss://beaconbuddies.habibiserver.dev/beaconbuddies";
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve(BeaconBuddies.MOD_ID + ".json");
@@ -45,22 +44,17 @@ public final class BuddiesConfig {
 	public int maxRows = 8;
 	public boolean distanceColors = true;
 	public boolean showHeads = true;
-	public boolean showPlaytime = true;
-	public boolean showBlocks = true;
-	public String glowColor = TeamColor.WHITE.getSerializedName();
+	public boolean enabled = true;
+	public boolean beams = true;
+	public boolean beamLabels = true;
+	public boolean deathMarkers = true;
+	public boolean glow = true;
+	public boolean relayEnabled = true;
+	public String relayUrl = DEFAULT_RELAY_URL;
+	public Map<String, String> relayGroups = new HashMap<>();
 
 	public static BuddiesConfig get() {
 		return instance;
-	}
-
-	public TeamColor glowTeamColor() {
-		TeamColor color = TeamColor.byName(glowColor);
-		return color != null ? color : TeamColor.WHITE;
-	}
-
-	public void cycleGlowColor() {
-		int index = GLOW_COLORS.indexOf(glowTeamColor());
-		glowColor = GLOW_COLORS.get((index + 1) % GLOW_COLORS.size()).getSerializedName();
 	}
 
 	public static void load() {
@@ -94,6 +88,11 @@ public final class BuddiesConfig {
 			hudPosition = HudPosition.TOP_RIGHT;
 		}
 		maxRows = Math.clamp(maxRows, MIN_ROWS, MAX_ROWS);
-		glowColor = glowTeamColor().getSerializedName();
+		if (relayUrl == null || relayUrl.isBlank()) {
+			relayUrl = DEFAULT_RELAY_URL;
+		}
+		if (relayGroups == null) {
+			relayGroups = new HashMap<>();
+		}
 	}
 }

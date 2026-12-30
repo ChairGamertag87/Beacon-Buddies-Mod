@@ -42,10 +42,7 @@ public class BuddiesHud implements HudElement {
 	private static final int FAR = 0xFFE5574E;
 
 	private enum Column {
-		DISTANCE("beaconbuddies.hud.column.distance"),
-		SESSION("beaconbuddies.hud.column.session"),
-		TOTAL("beaconbuddies.hud.column.total"),
-		BLOCKS("beaconbuddies.hud.column.blocks");
+		DISTANCE("beaconbuddies.hud.column.distance");
 
 		private final String key;
 
@@ -161,13 +158,6 @@ public class BuddiesHud implements HudElement {
 	private static List<Column> columns(BuddiesConfig config) {
 		List<Column> columns = new ArrayList<>();
 		columns.add(Column.DISTANCE);
-		if (config.showPlaytime) {
-			columns.add(Column.SESSION);
-			columns.add(Column.TOTAL);
-		}
-		if (config.showBlocks) {
-			columns.add(Column.BLOCKS);
-		}
 		return columns;
 	}
 
@@ -181,18 +171,12 @@ public class BuddiesHud implements HudElement {
 						? Component.translatable("beaconbuddies.hud.other_dimension").getString()
 						: Component.translatable("beaconbuddies.hud.distance", HudTable.formatCount(Math.round(row.distance()))).getString();
 			}
-			case SESSION -> row.sessionSeconds() >= 0 ? PlaytimeList.format(row.sessionSeconds()) : "";
-			case TOTAL -> row.totalSeconds() >= 0 ? PlaytimeList.format(row.totalSeconds()) : "";
-			case BLOCKS -> row.placed() >= 0 ? HudTable.formatCount(row.placed()) : "";
 		};
 	}
 
 	private static int cellColor(HudTable.Row row, Column column, BuddiesConfig config) {
 		return switch (column) {
 			case DISTANCE -> distanceColor(row, config);
-			case SESSION -> ACCENT;
-			case TOTAL -> MUTED;
-			case BLOCKS -> TEXT;
 		};
 	}
 

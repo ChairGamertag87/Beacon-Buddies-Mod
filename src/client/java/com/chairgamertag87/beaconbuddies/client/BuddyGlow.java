@@ -9,12 +9,14 @@ public final class BuddyGlow {
 
 	public static boolean shouldGlow(Entity entity) {
 		return BuddiesSession.isEnabled()
+				&& BuddiesSession.isGlowAllowed()
+				&& BuddiesConfig.get().glow
 				&& entity instanceof Player
 				&& !entity.isInvisible()
 				&& BuddiesSession.getBuddies().containsKey(entity.getUUID());
 	}
 
-	public static int color() {
-		return BuddiesConfig.get().glowTeamColor().rgb();
+	public static int color(Entity entity) {
+		return BuddyColors.of(entity.getUUID());
 	}
 }

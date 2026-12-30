@@ -1,7 +1,6 @@
 package com.chairgamertag87.beaconbuddies.client;
 
 import com.chairgamertag87.beaconbuddies.client.relay.Buddy;
-import com.chairgamertag87.beaconbuddies.client.relay.PlayerStat;
 import com.chairgamertag87.beaconbuddies.client.relay.RelayClient;
 
 import net.minecraft.client.Minecraft;
@@ -20,14 +19,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public final class BuddiesSession {
-	public static final String RELAY_URL = "wss://beaconbuddies.habibiserver.dev/beaconbuddies";
 	private static final int POS_INTERVAL_TICKS = 10;
 	private static final int POS_KEEPALIVE_TICKS = 100;
 	private static final double POS_MIN_MOVE_SQ = 0.0625;
-	private static final int PLAYERS_CHECK_TICKS = 20;
-	private static final int PLAYERS_RESEND_TICKS = 600;
 
-	private static final RelayClient RELAY = new RelayClient(RELAY_URL, new RelayListener(), BuddiesSession::joinMojang);
+	private static final RelayClient RELAY = new RelayClient(new RelayListener(), BuddiesSession::joinMojang);
 
 	private static boolean inGame;
 	private static UUID selfUuid;
@@ -42,12 +38,6 @@ public final class BuddiesSession {
 	private static double lastY;
 	private static double lastZ;
 	private static int posIdleTicks;
-	private static Map<UUID, PlayerStat> stats = Map.of();
-	private static long clockOffsetMs;
-	private static Map<UUID, String> lastPlayers;
-	private static int playersCheckCounter;
-	private static int playersResendCounter;
-	private static long lastSentPlaced = -1;
 
 	private BuddiesSession() {
 	}
@@ -61,9 +51,7 @@ public final class BuddiesSession {
 		wanted = false;
 		enabled = false;
 		buddies = Map.of();
-		stats = Map.of();
 		lastDimension = null;
-		BlockStats.reset();
 		selfUuid = client.player.getUUID();
 		selfName = client.getUser().getName();
 		serverAddress = normalizeAddress(server.ip);
@@ -74,8 +62,6 @@ public final class BuddiesSession {
 		wanted = false;
 		enabled = false;
 		buddies = Map.of();
-		stats = Map.of();
-		TeamChat.reset();
 		RELAY.disconnect();
 	}
 
@@ -98,28 +84,6 @@ public final class BuddiesSession {
 				RELAY.sendPos(lastX, lastY, lastZ, dimension);
 			}
 		}
-		reportSelf(player, client.getUser().getName());
-		BlockStats.tick(client.getConnection());
-		long placed = BlockStats.placed();
-		if (placed >= 0 && placed != lastSentPlaced) {
-			lastSentPlaced = placed;
-			RELAY.sendBlocks(placed);
-		}
-	}
-
-	private static void reportSelf(LocalPlayer player, String name) {
-		if (++playersCheckCounter < PLAYERS_CHECK_TICKS) {
-			return;
-		}
-		playersResendCounter += playersCheckCounter;
-		playersCheckCounter = 0;
-		Map<UUID, String> players = Map.of(player.getUUID(), name);
-		if (players.equals(lastPlayers) && playersResendCounter < PLAYERS_RESEND_TICKS) {
-			return;
-		}
-		lastPlayers = players;
-		playersResendCounter = 0;
-		RELAY.sendPlayers(players);
 	}
 
 	public static void request(boolean on) {
@@ -139,7 +103,7 @@ public final class BuddiesSession {
 			return;
 		}
 		if (!RELAY.isWanted()) {
-			RELAY.connect(selfUuid, selfName, serverAddress);
+			RELAY.connect(BuddiesConfig.get().relayUrl, selfUuid, selfName, serverAddress);
 		}
 		message(client, Component.translatable(RELAY.hasFailed() ? "beaconbuddies.message.offline" : "beaconbuddies.message.connecting"));
 	}
@@ -174,12 +138,12 @@ public final class BuddiesSession {
 		return buddies;
 	}
 
-	public static Map<UUID, PlayerStat> getStats() {
-		return stats;
+	public static Map<UUID, DeathMarker> getDeaths() {
+		return Map.of();
 	}
 
-	public static long relayNowMs() {
-		return System.currentTimeMillis() + clockOffsetMs;
+	public static boolean isGlowAllowed() {
+		return false;
 	}
 
 	private static void joinMojang(String challenge) throws Exception {
@@ -200,6 +164,12 @@ public final class BuddiesSession {
 			host = host.substring(0, host.length() - 1);
 		}
 		return host + ":" + address.getPort();
+	}
+
+	private static void showChat(Minecraft client, String name, String text) {
+		client.gui.hud.getChat().addClientSystemMessage(Component.empty()
+				.append(Component.literal(name).withColor(BuddiesHud.ACCENT & 0xFFFFFF))
+				.append(Component.literal(" : " + text)));
 	}
 
 	private static void message(Minecraft client, Component text) {
@@ -223,7 +193,6 @@ public final class BuddiesSession {
 			Minecraft.getInstance().execute(() -> {
 				enabled = false;
 				buddies = Map.of();
-				stats = Map.of();
 			});
 		}
 
@@ -236,13 +205,8 @@ public final class BuddiesSession {
 				}
 				enabled = on;
 				lastDimension = null;
-				lastPlayers = null;
-				lastSentPlaced = -1;
-				BlockStats.requestSoon();
 				if (!on) {
 					buddies = Map.of();
-					stats = Map.of();
-					TeamChat.leaveTeamTab();
 					if (!wanted) {
 						RELAY.disconnect();
 					}
@@ -277,19 +241,7 @@ public final class BuddiesSession {
 			Minecraft client = Minecraft.getInstance();
 			client.execute(() -> {
 				if (enabled && isOnServer(client, uuid, name)) {
-					TeamChat.receive(name, text);
-				}
-			});
-		}
-
-		@Override
-		public void onStats(List<PlayerStat> list, long relayNow) {
-			long offset = relayNow - System.currentTimeMillis();
-			Map<UUID, PlayerStat> next = list.stream().collect(Collectors.toUnmodifiableMap(PlayerStat::uuid, Function.identity(), (a, b) -> b));
-			Minecraft.getInstance().execute(() -> {
-				if (enabled) {
-					clockOffsetMs = offset;
-					stats = next;
+					showChat(client, name, text);
 				}
 			});
 		}

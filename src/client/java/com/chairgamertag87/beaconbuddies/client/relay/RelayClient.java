@@ -14,7 +14,6 @@ import java.net.http.WebSocket;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -42,8 +41,6 @@ public class RelayClient {
 
 		void onSync(List<Buddy> buddies);
 
-		void onStats(List<PlayerStat> stats, long relayNow);
-
 		void onChat(UUID uuid, String name, String text);
 
 		void onRejected();
@@ -53,7 +50,6 @@ public class RelayClient {
 		void join(String challenge) throws Exception;
 	}
 
-	private final URI uri;
 	private final Listener listener;
 	private final Authenticator authenticator;
 	private HttpClient http;
@@ -63,26 +59,25 @@ public class RelayClient {
 		return thread;
 	});
 
+	private String url;
 	private String helloJson;
 	private WebSocket socket;
 	private boolean open;
 	private boolean ready;
 	private volatile boolean authFailed;
 	private volatile boolean failed;
-	private volatile boolean statsSupported;
-	private volatile boolean blocksSupported;
 	private volatile boolean chatSupported;
 	private boolean wanted;
 	private long retrySeconds = MIN_RETRY_SECONDS;
 	private CompletableFuture<?> sendChain = CompletableFuture.completedFuture(null);
 
-	public RelayClient(String url, Listener listener, Authenticator authenticator) {
-		this.uri = URI.create(url);
+	public RelayClient(Listener listener, Authenticator authenticator) {
 		this.listener = listener;
 		this.authenticator = authenticator;
 	}
 
-	public synchronized void connect(UUID uuid, String name, String server) {
+	public synchronized void connect(String url, UUID uuid, String name, String server) {
+		this.url = url;
 		JsonObject hello = new JsonObject();
 		hello.addProperty("type", "hello");
 		hello.addProperty("v", PROTOCOL_VERSION);
@@ -129,14 +124,6 @@ public class RelayClient {
 		return authFailed;
 	}
 
-	public boolean supportsStats() {
-		return statsSupported;
-	}
-
-	public boolean supportsBlocks() {
-		return blocksSupported;
-	}
-
 	public boolean supportsChat() {
 		return chatSupported;
 	}
@@ -155,33 +142,6 @@ public class RelayClient {
 		msg.addProperty("y", round(y));
 		msg.addProperty("z", round(z));
 		msg.addProperty("dim", dimension);
-		send(msg.toString());
-	}
-
-	public void sendPlayers(Map<UUID, String> players) {
-		if (!statsSupported) {
-			return;
-		}
-		JsonArray list = new JsonArray();
-		players.forEach((uuid, name) -> {
-			JsonObject player = new JsonObject();
-			player.addProperty("uuid", uuid.toString());
-			player.addProperty("name", name);
-			list.add(player);
-		});
-		JsonObject msg = new JsonObject();
-		msg.addProperty("type", "players");
-		msg.add("players", list);
-		send(msg.toString());
-	}
-
-	public void sendBlocks(long placed) {
-		if (!blocksSupported) {
-			return;
-		}
-		JsonObject msg = new JsonObject();
-		msg.addProperty("type", "blocks");
-		msg.addProperty("placed", placed);
 		send(msg.toString());
 	}
 
@@ -217,7 +177,7 @@ public class RelayClient {
 			}
 			connecting = http.newWebSocketBuilder()
 					.connectTimeout(Duration.ofSeconds(10))
-					.buildAsync(uri, new SocketListener());
+					.buildAsync(URI.create(url), new SocketListener());
 		} catch (RuntimeException e) {
 			BeaconBuddies.LOGGER.warn("Impossible d'ouvrir la connexion au relais : {}", e.getMessage());
 			scheduleRetry(0);
@@ -237,8 +197,6 @@ public class RelayClient {
 				socket = ws;
 				open = true;
 				ready = false;
-				statsSupported = false;
-				blocksSupported = false;
 				chatSupported = false;
 				sendChain = CompletableFuture.completedFuture(null);
 			}
@@ -295,8 +253,6 @@ public class RelayClient {
 		String type = msg.has("type") ? msg.get("type").getAsString() : "";
 		switch (type) {
 			case "welcome" -> {
-				statsSupported = hasFeature(msg, "stats");
-				blocksSupported = hasFeature(msg, "blocks");
 				chatSupported = hasFeature(msg, "chat");
 				if (msg.has("challenge")) {
 					authenticate(msg.get("challenge").getAsString());
@@ -307,7 +263,6 @@ public class RelayClient {
 			case "authenticated" -> markReady();
 			case "state" -> listener.onState(msg.get("enabled").getAsBoolean());
 			case "sync" -> listener.onSync(parseBuddies(msg.getAsJsonArray("players")));
-			case "stats" -> listener.onStats(parseStats(msg.getAsJsonArray("players")), msg.get("now").getAsLong());
 			case "chat" -> parseChat(msg);
 			case "error" -> BeaconBuddies.LOGGER.warn("Erreur du relais : {}", msg.get("message"));
 			default -> {
@@ -370,8 +325,7 @@ public class RelayClient {
 						p.get("x").getAsDouble(),
 						p.get("y").getAsDouble(),
 						p.get("z").getAsDouble(),
-						p.get("dim").getAsString(),
-						p.has("placed") ? p.get("placed").getAsLong() : -1));
+						p.get("dim").getAsString()));
 			} catch (RuntimeException e) {
 				BeaconBuddies.LOGGER.warn("Joueur invalide ignoré : {}", element);
 			}
@@ -398,26 +352,6 @@ public class RelayClient {
 			}
 		}
 		return false;
-	}
-
-	private static List<PlayerStat> parseStats(JsonArray players) {
-		List<PlayerStat> stats = new ArrayList<>();
-		if (players == null) {
-			return stats;
-		}
-		for (JsonElement element : players) {
-			try {
-				JsonObject p = element.getAsJsonObject();
-				stats.add(new PlayerStat(
-						UUID.fromString(p.get("uuid").getAsString()),
-						p.get("name").getAsString(),
-						p.get("totalSeconds").getAsLong(),
-						p.get("sessionStart").getAsLong()));
-			} catch (RuntimeException e) {
-				BeaconBuddies.LOGGER.warn("Stat invalide ignorée : {}", element);
-			}
-		}
-		return stats;
 	}
 
 	private class SocketListener implements WebSocket.Listener {

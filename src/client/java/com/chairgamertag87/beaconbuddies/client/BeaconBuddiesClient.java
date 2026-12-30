@@ -1,6 +1,7 @@
 package com.chairgamertag87.beaconbuddies.client;
 
 import com.chairgamertag87.beaconbuddies.BeaconBuddies;
+import com.chairgamertag87.beaconbuddies.client.render.BuddyBeams;
 import com.chairgamertag87.beaconbuddies.client.screen.BuddiesSettingsScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.CommandDispatcher;
@@ -25,9 +26,7 @@ import java.util.List;
 public class BeaconBuddiesClient implements ClientModInitializer {
 	public static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(BeaconBuddies.id("main"));
 
-	private static KeyMapping toggleKey;
 	private static KeyMapping menuKey;
-	private static KeyMapping hudKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -35,10 +34,6 @@ public class BeaconBuddiesClient implements ClientModInitializer {
 
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.beaconbuddies.menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_G, KEY_CATEGORY));
-		toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-				"key.beaconbuddies.toggle", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, KEY_CATEGORY));
-		hudKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-				"key.beaconbuddies.hud", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, KEY_CATEGORY));
 
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> BuddiesSession.onJoin(client));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> BuddiesSession.onDisconnect());
@@ -47,23 +42,13 @@ public class BeaconBuddiesClient implements ClientModInitializer {
 			while (menuKey.consumeClick()) {
 				client.gui.setScreen(new BuddiesSettingsScreen(client.gui.screen()));
 			}
-			while (toggleKey.consumeClick()) {
-				BuddiesSession.toggle();
-			}
-			while (hudKey.consumeClick()) {
-				BuddiesConfig config = BuddiesConfig.get();
-				config.hudVisible = !config.hudVisible;
-				BuddiesConfig.save();
-				if (client.player != null) {
-					client.player.sendOverlayMessage(Component.translatable(config.hudVisible ? "beaconbuddies.message.hud_shown" : "beaconbuddies.message.hud_hidden"));
-				}
-			}
 			BuddiesSession.tick(client);
 		});
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> registerCommand(dispatcher));
 
 		HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, BeaconBuddies.id("buddies"), new BuddiesHud());
+		BuddyBeams.init();
 	}
 
 	private static void registerCommand(CommandDispatcher<FabricClientCommandSource> dispatcher) {

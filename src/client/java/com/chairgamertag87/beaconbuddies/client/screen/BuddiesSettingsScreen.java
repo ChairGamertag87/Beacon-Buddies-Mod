@@ -32,12 +32,12 @@ public class BuddiesSettingsScreen extends Screen {
 	private static final int SECTION_HEIGHT = 14;
 
 	private static final List<HudTable.Row> SAMPLE = List.of(
-			sample("Toi", true, false, HudTable.NO_DISTANCE, 2_640, 98_400, 12_874),
-			sample("Alex", false, true, 18, 760, 151_200, 3_590),
-			sample("Steve", false, true, 64, 4_380, 553_000, 48_210),
-			sample("Luna", false, true, 412, 7_900, 46_800, 921),
-			sample("Sam", false, true, Double.POSITIVE_INFINITY, 1_200, 8_700, 15_002),
-			sample("Kai", false, true, 1_480, 300, 2_100, 640));
+			sample("Toi", true, false, HudTable.NO_DISTANCE),
+			sample("Alex", false, true, 18),
+			sample("Steve", false, true, 64),
+			sample("Luna", false, true, 412),
+			sample("Sam", false, true, Double.POSITIVE_INFINITY),
+			sample("Kai", false, true, 1_480));
 
 	private record Row(Component label, int y) {
 	}
@@ -61,7 +61,7 @@ public class BuddiesSettingsScreen extends Screen {
 		BuddiesConfig config = BuddiesConfig.get();
 		showPreview = width >= SETTINGS_WIDTH + GAP + PREVIEW_WIDTH + PAD * 2 + 16;
 		panelWidth = SETTINGS_WIDTH + PAD * 2 + (showPreview ? GAP + PREVIEW_WIDTH : 0);
-		panelHeight = BuddiesHud.TITLE_HEIGHT + PAD + SECTION_HEIGHT + ROW_STEP * 9 + PAD + CONTROL_HEIGHT + PAD;
+		panelHeight = BuddiesHud.TITLE_HEIGHT + PAD + SECTION_HEIGHT + ROW_STEP * 6 + PAD + CONTROL_HEIGHT + PAD;
 		panelLeft = (width - panelWidth) / 2;
 		panelTop = Math.max(4, (height - panelHeight) / 2);
 
@@ -90,16 +90,6 @@ public class BuddiesSettingsScreen extends Screen {
 
 		addRow("beaconbuddies.setting.show_heads", y, toggle(controlX, y, () -> config.showHeads, () -> config.showHeads = !config.showHeads));
 		y += ROW_STEP;
-
-		addRow("beaconbuddies.setting.show_playtime", y, toggle(controlX, y, () -> config.showPlaytime, () -> config.showPlaytime = !config.showPlaytime));
-		y += ROW_STEP;
-
-		addRow("beaconbuddies.setting.show_blocks", y, toggle(controlX, y, () -> config.showBlocks, () -> config.showBlocks = !config.showBlocks));
-		y += ROW_STEP;
-
-		addRow("beaconbuddies.setting.glow_color", y, new BuddiesButton(controlX, y, CONTROL_WIDTH, CONTROL_HEIGHT,
-				() -> Component.translatable("beaconbuddies.color." + config.glowTeamColor().getSerializedName()),
-				() -> BuddiesHud.TEXT, () -> config.glowTeamColor().rgb(), config::cycleGlowColor));
 
 		int doneY = panelTop + panelHeight - PAD - CONTROL_HEIGHT;
 		addRenderableWidget(new BuddiesButton(panelLeft + panelWidth - PAD - CONTROL_WIDTH, doneY, CONTROL_WIDTH, CONTROL_HEIGHT,
@@ -183,8 +173,8 @@ public class BuddiesSettingsScreen extends Screen {
 		return false;
 	}
 
-	private static HudTable.Row sample(String name, boolean self, boolean buddy, double distance, long sessionSeconds, long totalSeconds, long placed) {
+	private static HudTable.Row sample(String name, boolean self, boolean buddy, double distance) {
 		UUID uuid = UUID.nameUUIDFromBytes(("beaconbuddies:" + name).getBytes());
-		return new HudTable.Row(uuid, name, self, buddy, distance, sessionSeconds, totalSeconds, placed);
+		return new HudTable.Row(uuid, name, self, buddy, distance);
 	}
 }
