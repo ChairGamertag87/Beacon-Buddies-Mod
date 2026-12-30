@@ -56,6 +56,7 @@ dependencies {
 
 test {
 	useJUnitPlatform()
+	workingDir = temporaryDir
 }
 
 processResources {
