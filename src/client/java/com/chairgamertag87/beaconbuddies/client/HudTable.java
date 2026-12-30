@@ -10,7 +10,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.dimension.DimensionType;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 public final class HudTable {
@@ -31,7 +30,14 @@ public final class HudTable {
 	}
 
 	public static Component distanceText(double distance) {
-		return Component.translatable("beaconbuddies.hud.distance", formatCount(Math.round(distance)));
+		long meters = Math.round(distance);
+		if (meters < 1_000) {
+			return Component.translatable("beaconbuddies.hud.distance", meters);
+		}
+		long kilometers = meters / 1_000;
+		return kilometers < 10
+				? Component.translatable("beaconbuddies.hud.distance_km_decimal", kilometers, meters / 100 % 10)
+				: Component.translatable("beaconbuddies.hud.distance_km", kilometers);
 	}
 
 	public static Component portalText(String dimension, PortalRoute route) {
@@ -56,24 +62,5 @@ public final class HudTable {
 				.flatMap(types -> types.getOptional(Identifier.parse(dimension)))
 				.map(DimensionType::coordinateScale)
 				.orElse(dimension.equals(DimensionNames.NETHER) ? PortalRoute.NETHER_SCALE : PortalRoute.OVERWORLD_SCALE);
-	}
-
-	public static String formatCount(long count) {
-		if (count < 1_000) {
-			return String.valueOf(count);
-		}
-		if (count < 1_000_000) {
-			return compact(count, 1_000, "k");
-		}
-		return compact(count, 1_000_000, "M");
-	}
-
-	private static String compact(long count, long unit, String suffix) {
-		long scaled = count / unit;
-		if (scaled >= 100) {
-			return scaled + suffix;
-		}
-		long tenths = count * 10 / unit % 10;
-		return tenths == 0 ? scaled + suffix : String.format(Locale.ROOT, "%d.%d%s", scaled, tenths, suffix);
 	}
 }
