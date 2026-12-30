@@ -1,8 +1,5 @@
 package com.chairgamertag87.beaconbuddies.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,14 +7,14 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.List;
 import java.util.UUID;
 
-public class BuddiesHud implements HudElement {
+public final class BuddiesHud {
 	public static final int ACCENT = 0xFF7FF5E8;
 	public static final int TITLE_BG = 0xF0105E5A;
 	public static final int TITLE_HIGHLIGHT = 0xFF2BB5A8;
@@ -40,8 +37,10 @@ public class BuddiesHud implements HudElement {
 	private static final int MID = 0xFFE9C54A;
 	private static final int FAR = 0xFFE5574E;
 
-	@Override
-	public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+	private BuddiesHud() {
+	}
+
+	public static void render(GuiGraphics graphics) {
 		Minecraft client = Minecraft.getInstance();
 		BuddiesConfig config = BuddiesConfig.get();
 		if (client.options.hideGui || !config.hudVisible || !BuddiesSession.isEnabled()) {

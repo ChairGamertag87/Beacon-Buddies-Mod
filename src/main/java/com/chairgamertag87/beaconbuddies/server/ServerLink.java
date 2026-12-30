@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.util.ArrayList;
@@ -153,7 +153,7 @@ final class ServerLink {
 	void die(ServerPlayer player) {
 		PlayerSession session = sessions.get(player.getUUID());
 		if (!config.enabled || !config.deathMarkers || session == null || !isShared(player, session)
-				|| player.level().getGameRules().get(GameRules.KEEP_INVENTORY)) {
+				|| player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
 			return;
 		}
 		deaths.add(locate(player), now());
@@ -271,7 +271,7 @@ final class ServerLink {
 
 	private static BuddyData locate(ServerPlayer player) {
 		return new BuddyData(player.getUUID(), player.getScoreboardName(), player.getX(), player.getY(), player.getZ(),
-				player.level().dimension().identifier().toString());
+				player.level().dimension().location().toString());
 	}
 
 	private static boolean tellIfFailed(ServerPlayer player, boolean done, String key, Object... args) {

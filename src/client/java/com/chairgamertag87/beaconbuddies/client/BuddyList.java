@@ -23,7 +23,7 @@ public final class BuddyList {
 		if (!BuddiesSession.isEnabled() || player == null || client.level == null) {
 			return List.of();
 		}
-		String dimension = client.level.dimension().identifier().toString();
+		String dimension = client.level.dimension().location().toString();
 		return BuddiesSession.getBuddies().values().stream()
 				.map(buddy -> new Entry(buddy, distance(player, buddy, dimension)))
 				.sorted(Comparator.comparingDouble(Entry::distance).thenComparing(e -> e.buddy().name(), String.CASE_INSENSITIVE_ORDER))

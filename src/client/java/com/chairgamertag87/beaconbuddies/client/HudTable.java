@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.dimension.DimensionType;
 
 import java.util.List;
@@ -45,7 +45,7 @@ public final class HudTable {
 	}
 
 	private static Component elsewhere(ClientLevel level, Buddy buddy) {
-		if (!areLinked(level.dimension().identifier().toString(), buddy.dimension())) {
+		if (!areLinked(level.dimension().location().toString(), buddy.dimension())) {
 			return DimensionNames.of(buddy.dimension());
 		}
 		return portalText(buddy.dimension(), PortalRoute.convert(buddy.x(), buddy.z(),
@@ -58,8 +58,8 @@ public final class HudTable {
 	}
 
 	private static double scaleOf(ClientLevel level, String dimension) {
-		return level.registryAccess().lookup(Registries.DIMENSION_TYPE)
-				.flatMap(types -> types.getOptional(Identifier.parse(dimension)))
+		return level.registryAccess().registry(Registries.DIMENSION_TYPE)
+				.flatMap(types -> types.getOptional(ResourceLocation.parse(dimension)))
 				.map(DimensionType::coordinateScale)
 				.orElse(dimension.equals(DimensionNames.NETHER) ? PortalRoute.NETHER_SCALE : PortalRoute.OVERWORLD_SCALE);
 	}

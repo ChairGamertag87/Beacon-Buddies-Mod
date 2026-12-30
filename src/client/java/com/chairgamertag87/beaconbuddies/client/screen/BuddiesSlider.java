@@ -7,7 +7,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.IntConsumer;
@@ -50,13 +49,13 @@ public class BuddiesSlider extends AbstractWidget {
 	}
 
 	@Override
-	public void onClick(MouseButtonEvent event, boolean doubleClick) {
-		setFromMouse(event.x());
+	public void onClick(double mouseX, double mouseY) {
+		setFromMouse(mouseX);
 	}
 
 	@Override
-	protected void onDrag(MouseButtonEvent event, double dragX, double dragY) {
-		setFromMouse(event.x());
+	protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
+		setFromMouse(mouseX);
 	}
 
 	private void setFromMouse(double mouseX) {

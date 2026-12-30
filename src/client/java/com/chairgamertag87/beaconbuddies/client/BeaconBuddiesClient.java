@@ -1,6 +1,5 @@
 package com.chairgamertag87.beaconbuddies.client;
 
-import com.chairgamertag87.beaconbuddies.BeaconBuddies;
 import com.chairgamertag87.beaconbuddies.client.link.BuddiesCommands;
 import com.chairgamertag87.beaconbuddies.client.render.BuddyBeams;
 import com.chairgamertag87.beaconbuddies.client.screen.BuddiesSettingsScreen;
@@ -11,15 +10,13 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
 import net.minecraft.client.KeyMapping;
 
 import org.lwjgl.glfw.GLFW;
 
 public class BeaconBuddiesClient implements ClientModInitializer {
-	public static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(BeaconBuddies.id("main"));
+	public static final String KEY_CATEGORY = "key.category.beaconbuddies.main";
 
 	private static KeyMapping menuKey;
 
@@ -43,7 +40,6 @@ public class BeaconBuddiesClient implements ClientModInitializer {
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> BuddiesCommands.register(dispatcher));
 
-		HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, BeaconBuddies.id("buddies"), new BuddiesHud());
 		BuddyBeams.init();
 	}
 }

@@ -269,7 +269,7 @@ public final class BuddiesCommands {
 	private static Component codeText(String code) {
 		return Component.literal(code).withStyle(style -> style
 				.withColor(ChatFormatting.GREEN)
-				.withClickEvent(new ClickEvent.CopyToClipboard(code)));
+				.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, code)));
 	}
 
 	private static boolean contains(List<String> names, String name) {
@@ -300,7 +300,7 @@ public final class BuddiesCommands {
 			return List.of();
 		}
 		return connection.getOnlinePlayers().stream()
-				.map(info -> info.getProfile().name())
+				.map(info -> info.getProfile().getName())
 				.filter(name -> !name.equalsIgnoreCase(selfName()) && !contains(members(), name))
 				.sorted(String.CASE_INSENSITIVE_ORDER)
 				.toList();

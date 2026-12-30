@@ -15,6 +15,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -183,7 +184,8 @@ public class BuddiesSettingsScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		super.renderBackground(graphics, mouseX, mouseY, partialTick);
 		int right = panelLeft + panelWidth;
 		BuddiesHud.drawTitleBar(graphics, font, panelLeft, right, panelTop, Component.translatable("beaconbuddies.hud.title"), title);
 		graphics.fill(panelLeft, panelTop + BuddiesHud.TITLE_HEIGHT, right, panelTop + panelHeight, PANEL_BG);
@@ -199,12 +201,15 @@ public class BuddiesSettingsScreen extends Screen {
 			drawLabel(graphics, label.text(), label.x(), label.y(), BuddiesHud.TEXT);
 		}
 		if (!glow.active) {
-			graphics.drawWordWrap(font, Component.translatable("beaconbuddies.setting.glow.locked"), rightColumn, glow.getBottom() + 1, columnWidth, BuddiesHud.MUTED);
+			int y = glow.getBottom() + 1;
+			for (FormattedCharSequence line : font.split(Component.translatable("beaconbuddies.setting.glow.locked"), columnWidth)) {
+				graphics.drawString(font, line, rightColumn, y, BuddiesHud.MUTED, true);
+				y += font.lineHeight;
+			}
 		}
 		if (showPreview) {
 			drawPreview(graphics, optionsTop + ROW_STEP * OPTION_ROWS);
 		}
-		super.render(graphics, mouseX, mouseY, partialTick);
 	}
 
 	private void drawLabel(GuiGraphics graphics, Component text, int x, int y, int color) {
@@ -214,11 +219,11 @@ public class BuddiesSettingsScreen extends Screen {
 	private void drawPreview(GuiGraphics graphics, int top) {
 		int right = rightColumn + columnWidth;
 		drawSection(graphics, Component.translatable("beaconbuddies.screen.preview"), leftColumn, right, top);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(leftColumn, top + SECTION_HEIGHT);
-		graphics.pose().scale(PREVIEW_SCALE, PREVIEW_SCALE);
+		graphics.pose().pushPose();
+		graphics.pose().translate(leftColumn, top + SECTION_HEIGHT, 0);
+		graphics.pose().scale(PREVIEW_SCALE, PREVIEW_SCALE, 1);
 		BuddiesHud.drawList(graphics, font, SAMPLE, 0, Math.round((right - leftColumn) / PREVIEW_SCALE), 0, BuddiesConfig.get());
-		graphics.pose().popMatrix();
+		graphics.pose().popPose();
 	}
 
 	private void drawSection(GuiGraphics graphics, Component label, int left, int right, int y) {

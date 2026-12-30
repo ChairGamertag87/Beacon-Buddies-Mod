@@ -6,6 +6,7 @@ import com.chairgamertag87.beaconbuddies.client.BuddyColors;
 import com.chairgamertag87.beaconbuddies.client.DeathMarker;
 import com.chairgamertag87.beaconbuddies.client.relay.Buddy;
 
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -25,6 +26,10 @@ public final class BuddyBeams implements RenderAccess.Client {
 
 	public static void init() {
 		RenderAccess.register(new BuddyBeams());
+	}
+
+	public static void renderLabels(GuiGraphics graphics) {
+		RenderAccess.drawLabels(graphics);
 	}
 
 	@Override

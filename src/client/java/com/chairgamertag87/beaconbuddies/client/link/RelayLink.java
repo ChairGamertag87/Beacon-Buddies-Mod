@@ -87,7 +87,7 @@ public final class RelayLink {
 		if (!active || paused) {
 			return;
 		}
-		String dimension = client.level.dimension().identifier().toString();
+		String dimension = client.level.dimension().location().toString();
 		boolean dimensionChanged = !dimension.equals(lastDimension);
 		if (dimensionChanged || ++tickCounter >= POS_INTERVAL_TICKS) {
 			tickCounter = 0;
@@ -138,12 +138,13 @@ public final class RelayLink {
 	private static void joinMojang(String serverId) throws Exception {
 		Minecraft client = Minecraft.getInstance();
 		User user = client.getUser();
-		client.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+		client.getMinecraftSessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
 	}
 
 	private static boolean isOnServer(Minecraft client, UUID uuid, String name) {
 		ClientPacketListener connection = client.getConnection();
-		return connection != null && (connection.getPlayerInfo(uuid) != null || connection.getPlayerInfoIgnoreCase(name) != null);
+		return connection != null && (connection.getPlayerInfo(uuid) != null
+				|| connection.getOnlinePlayers().stream().anyMatch(info -> info.getProfile().getName().equalsIgnoreCase(name)));
 	}
 
 	private final class Listener implements RelayClient.Listener {

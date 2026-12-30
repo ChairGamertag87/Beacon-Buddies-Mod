@@ -312,7 +312,7 @@ public final class BuddiesSession {
 	private static void showInvite(String name) {
 		Component accept = Component.translatable("beaconbuddies.group.invite.accept").withStyle(style -> style
 				.withColor(ChatFormatting.GREEN)
-				.withClickEvent(new ClickEvent.RunCommand("/buddies accept " + name)));
+				.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/buddies accept " + name)));
 		showSystem(Component.translatable("beaconbuddies.group.invite.received", name).append(" ").append(accept));
 	}
 
