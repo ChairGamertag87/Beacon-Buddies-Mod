@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -50,34 +51,35 @@ public class RelayClient {
 		void join(String challenge) throws Exception;
 	}
 
-	private final Listener listener;
-	private final Authenticator authenticator;
-	private HttpClient http;
-	private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+	private static final ScheduledExecutorService SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
 		Thread thread = new Thread(r, "BeaconBuddies-Relay");
 		thread.setDaemon(true);
 		return thread;
 	});
 
-	private String url;
-	private String helloJson;
+	private static HttpClient http;
+
+	private final String url;
+	private final String helloJson;
+	private final Listener listener;
+	private final Authenticator authenticator;
+
 	private WebSocket socket;
 	private boolean open;
 	private boolean ready;
-	private volatile boolean authFailed;
+	private boolean wanted;
+	private boolean failureLogged;
+	private volatile boolean rejected;
+	private volatile boolean urlInvalid;
 	private volatile boolean failed;
 	private volatile boolean chatSupported;
-	private boolean wanted;
 	private long retrySeconds = MIN_RETRY_SECONDS;
 	private CompletableFuture<?> sendChain = CompletableFuture.completedFuture(null);
 
-	public RelayClient(Listener listener, Authenticator authenticator) {
+	public RelayClient(String url, UUID uuid, String name, String server, Listener listener, Authenticator authenticator) {
+		this.url = url;
 		this.listener = listener;
 		this.authenticator = authenticator;
-	}
-
-	public synchronized void connect(String url, UUID uuid, String name, String server) {
-		this.url = url;
 		JsonObject hello = new JsonObject();
 		hello.addProperty("type", "hello");
 		hello.addProperty("v", PROTOCOL_VERSION);
@@ -86,11 +88,11 @@ public class RelayClient {
 		hello.addProperty("server", server);
 		hello.addProperty("client", CLIENT_VERSION);
 		this.helloJson = hello.toString();
-		this.wanted = true;
-		this.authFailed = false;
-		this.failed = false;
-		this.retrySeconds = MIN_RETRY_SECONDS;
-		openSocket();
+	}
+
+	public synchronized void connect() {
+		wanted = true;
+		SCHEDULER.execute(this::openSocket);
 	}
 
 	public synchronized void disconnect() {
@@ -120,8 +122,12 @@ public class RelayClient {
 		return failed;
 	}
 
-	public boolean hasAuthFailed() {
-		return authFailed;
+	public boolean isRejected() {
+		return rejected;
+	}
+
+	public boolean isUrlInvalid() {
+		return urlInvalid;
 	}
 
 	public boolean supportsChat() {
@@ -165,32 +171,43 @@ public class RelayClient {
 				.thenCompose(v -> target.sendText(json, true));
 	}
 
+	private static synchronized HttpClient http() {
+		if (http == null) {
+			http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+		}
+		return http;
+	}
+
 	private synchronized void openSocket() {
 		if (!wanted) {
 			return;
 		}
-		String hello = helloJson;
 		CompletableFuture<WebSocket> connecting;
 		try {
-			if (http == null) {
-				http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
-			}
-			connecting = http.newWebSocketBuilder()
+			connecting = http().newWebSocketBuilder()
 					.connectTimeout(Duration.ofSeconds(10))
-					.buildAsync(URI.create(url), new SocketListener());
+					.buildAsync(URI.create(url.trim()), new SocketListener());
+		} catch (IllegalArgumentException e) {
+			failInvalidUrl(e);
+			return;
 		} catch (RuntimeException e) {
-			BeaconBuddies.LOGGER.warn("Impossible d'ouvrir la connexion au relais : {}", e.getMessage());
+			logFailure(e);
 			scheduleRetry(0);
 			return;
 		}
 		connecting.whenComplete((ws, error) -> {
 			if (error != null) {
-				BeaconBuddies.LOGGER.warn("Relais injoignable : {}", error.getMessage());
+				Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+				if (cause instanceof IllegalArgumentException) {
+					failInvalidUrl(cause);
+					return;
+				}
+				logFailure(cause);
 				scheduleRetry(0);
 				return;
 			}
 			synchronized (this) {
-				if (!wanted || !hello.equals(helloJson)) {
+				if (!wanted) {
 					ws.sendClose(WebSocket.NORMAL_CLOSURE, "").exceptionally(e -> null);
 					return;
 				}
@@ -200,8 +217,26 @@ public class RelayClient {
 				chatSupported = false;
 				sendChain = CompletableFuture.completedFuture(null);
 			}
-			send(hello);
+			send(helloJson);
 		});
+	}
+
+	private synchronized void failInvalidUrl(Throwable error) {
+		BeaconBuddies.LOGGER.warn("Invalid relay URL in the config: {}", error.getMessage());
+		wanted = false;
+		urlInvalid = true;
+		failed = true;
+	}
+
+	private synchronized void logFailure(Throwable error) {
+		if (wanted && !failureLogged) {
+			failureLogged = true;
+			BeaconBuddies.LOGGER.warn("Relay unreachable, retrying in the background: {}", String.valueOf(error));
+		}
+	}
+
+	private synchronized boolean isCurrent(WebSocket ws) {
+		return ws == socket;
 	}
 
 	private synchronized void scheduleRetry(long minSeconds) {
@@ -212,11 +247,12 @@ public class RelayClient {
 		long delay = Math.max(retrySeconds, minSeconds) * 1000;
 		retrySeconds = Math.min(retrySeconds * 2, MAX_RETRY_SECONDS);
 		long jitter = ThreadLocalRandom.current().nextLong(delay / 2 + 1);
-		scheduler.schedule(this::openSocket, delay + jitter, TimeUnit.MILLISECONDS);
+		SCHEDULER.schedule(this::openSocket, delay + jitter, TimeUnit.MILLISECONDS);
 	}
 
 	private void reject() {
-		authFailed = true;
+		rejected = true;
+		failed = true;
 		disconnect();
 		listener.onRejected();
 	}
@@ -275,19 +311,21 @@ public class RelayClient {
 		synchronized (this) {
 			target = socket;
 		}
-		scheduler.execute(() -> {
+		SCHEDULER.execute(() -> {
+			if (!isCurrent(target)) {
+				return;
+			}
 			try {
 				authenticator.join(challenge);
 			} catch (Exception e) {
-				BeaconBuddies.LOGGER.warn("Vérification du compte Minecraft impossible : {}", e.getMessage());
-				reject();
+				if (isCurrent(target)) {
+					BeaconBuddies.LOGGER.warn("Minecraft account check failed: {}", e.getMessage());
+					reject();
+				}
 				return;
 			}
-			authFailed = false;
-			synchronized (this) {
-				if (target != socket) {
-					return;
-				}
+			if (!isCurrent(target)) {
+				return;
 			}
 			JsonObject msg = new JsonObject();
 			msg.addProperty("type", "auth");
@@ -302,6 +340,7 @@ public class RelayClient {
 			}
 			ready = true;
 			failed = false;
+			failureLogged = false;
 			retrySeconds = MIN_RETRY_SECONDS;
 		}
 		listener.onConnected();
@@ -363,7 +402,13 @@ public class RelayClient {
 			if (last) {
 				String text = buffer.toString();
 				buffer.setLength(0);
-				handleMessage(text);
+				if (isCurrent(ws)) {
+					try {
+						handleMessage(text);
+					} catch (RuntimeException e) {
+						BeaconBuddies.LOGGER.warn("Unexpected relay message ignored: {}", e.toString());
+					}
+				}
 			}
 			ws.request(1);
 			return null;
@@ -377,7 +422,9 @@ public class RelayClient {
 
 		@Override
 		public void onError(WebSocket ws, Throwable error) {
-			BeaconBuddies.LOGGER.warn("Connexion au relais perdue : {}", error.getMessage());
+			if (isCurrent(ws)) {
+				logFailure(error);
+			}
 			onSocketClosed(ws, -1);
 		}
 	}
