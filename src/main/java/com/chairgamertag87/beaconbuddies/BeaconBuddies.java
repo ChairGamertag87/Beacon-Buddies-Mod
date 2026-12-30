@@ -1,5 +1,8 @@
 package com.chairgamertag87.beaconbuddies;
 
+import com.chairgamertag87.beaconbuddies.network.BuddiesPayloads;
+import com.chairgamertag87.beaconbuddies.server.BuddiesServer;
+
 import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.Identifier;
@@ -14,7 +17,8 @@ public class BeaconBuddies implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		LOGGER.info("Beacon Buddies initialise");
+		BuddiesPayloads.register();
+		BuddiesServer.init();
 	}
 
 	public static Identifier id(String path) {

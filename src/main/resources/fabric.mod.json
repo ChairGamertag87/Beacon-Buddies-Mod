@@ -3,12 +3,12 @@
 	"id": "beaconbuddies",
 	"version": "${version}",
 	"name": "Beacon Buddies",
-	"description": "Les joueurs qui activent le mode se voient en glowing et suivent leur distance dans un HUD.",
+	"description": "Find your friends at a glance: a beacon beam on every buddy, with their distance.",
 	"authors": [
 		"ChairGamertag87"
 	],
 	"icon": "assets/beaconbuddies/icon.png",
-	"environment": "client",
+	"environment": "*",
 	"entrypoints": {
 		"main": [
 			"com.chairgamertag87.beaconbuddies.BeaconBuddies"
