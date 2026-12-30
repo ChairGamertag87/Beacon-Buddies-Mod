@@ -20,7 +20,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -100,12 +100,12 @@ final class RenderAccess {
 	}
 
 	static void texturedVertex(double x, double y, double z, int color, float u, float v) {
-		buffer.addVertex(pose, (float) x, (float) y, (float) z).setColor(color).setUv(u, v)
-				.setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+		buffer.vertex(pose.pose(), (float) x, (float) y, (float) z).color(color).uv(u, v)
+				.overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
 	}
 
 	static void flatVertex(double x, double y, double z, int color) {
-		buffer.addVertex(pose, (float) x, (float) y, (float) z).setColor(color);
+		buffer.vertex(pose.pose(), (float) x, (float) y, (float) z).color(color).endVertex();
 	}
 
 	private static boolean isHudHidden() {
@@ -135,7 +135,7 @@ final class RenderAccess {
 	}
 
 	static float partialTick() {
-		return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+		return Minecraft.getInstance().getFrameTime();
 	}
 
 	static float beaconTime() {
@@ -164,12 +164,13 @@ final class RenderAccess {
 
 	static Matrix4f viewProjection() {
 		GameRenderer renderer = Minecraft.getInstance().gameRenderer;
-		return VIEW_PROJECTION.set(renderer.getProjectionMatrix(fov())).rotate(camera().rotation().conjugate(VIEW_ROTATION));
+		VIEW_ROTATION.rotationX((float) Math.toRadians(camera().getXRot())).rotateY((float) Math.toRadians(camera().getYRot() + 180));
+		return VIEW_PROJECTION.set(renderer.getProjectionMatrix(fov())).rotate(VIEW_ROTATION);
 	}
 
 	private static double fov() {
 		Minecraft minecraft = Minecraft.getInstance();
-		return ((GameRendererAccessor) minecraft.gameRenderer).beaconbuddies$getFov(camera(), minecraft.getTimer().getGameTimeDeltaPartialTick(true), true);
+		return ((GameRendererAccessor) minecraft.gameRenderer).beaconbuddies$getFov(camera(), minecraft.getFrameTime(), true);
 	}
 
 	private static Camera camera() {
@@ -212,7 +213,7 @@ final class RenderAccess {
 	static void head(UUID uuid, int x, int y, int size, int color) {
 		ClientPacketListener connection = Minecraft.getInstance().getConnection();
 		PlayerInfo info = connection != null ? connection.getPlayerInfo(uuid) : null;
-		PlayerSkin skin = info != null ? info.getSkin() : DefaultPlayerSkin.get(uuid);
+		ResourceLocation skin = info != null ? info.getSkinLocation() : DefaultPlayerSkin.getDefaultSkin(uuid);
 		RenderSystem.enableBlend();
 		graphics.setColor(1.0F, 1.0F, 1.0F, (color >>> 24) / 255.0F);
 		PlayerFaceRenderer.draw(graphics, skin, x, y, size);

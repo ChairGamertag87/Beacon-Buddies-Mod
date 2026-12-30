@@ -134,7 +134,7 @@ public final class BuddiesCommands {
 		if (player == null && invites.size() > 1) {
 			return fail(ctx, "beaconbuddies.group.invite.choose", String.join(", ", invites));
 		}
-		String from = player == null ? invites.getFirst() : player;
+		String from = player == null ? invites.get(0) : player;
 		if (!contains(invites, from)) {
 			return fail(ctx, "beaconbuddies.group.invite.unknown", from);
 		}

@@ -1,5 +1,6 @@
 package com.chairgamertag87.beaconbuddies.client.render;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
@@ -118,7 +119,7 @@ final class BeamLabels {
 		if (!label.visible) {
 			return;
 		}
-		label.left = Math.clamp(label.x - label.width / 2, SCREEN_MARGIN, Math.max(SCREEN_MARGIN, width - SCREEN_MARGIN - label.width));
+		label.left = Mth.clamp(label.x - label.width / 2, SCREEN_MARGIN, Math.max(SCREEN_MARGIN, width - SCREEN_MARGIN - label.width));
 		float wanted = Math.max(SCREEN_MARGIN, label.y - GAP - HEIGHT);
 		label.top = wanted;
 		BeamTrack.LabelState below = null;

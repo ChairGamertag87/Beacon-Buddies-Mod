@@ -2,24 +2,25 @@ package com.chairgamertag87.beaconbuddies.network;
 
 import com.chairgamertag87.beaconbuddies.BeaconBuddies;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketType;
 
-public record VisibilityPayload(boolean visible) implements CustomPacketPayload {
-	public static final Type<VisibilityPayload> TYPE = new Type<>(BeaconBuddies.id("visibility"));
-	public static final StreamCodec<FriendlyByteBuf, VisibilityPayload> CODEC = CustomPacketPayload.codec(VisibilityPayload::write, VisibilityPayload::new);
+import net.minecraft.network.FriendlyByteBuf;
+
+public record VisibilityPayload(boolean visible) implements FabricPacket {
+	public static final PacketType<VisibilityPayload> TYPE = PacketType.create(BeaconBuddies.id("visibility"), VisibilityPayload::new);
 
 	private VisibilityPayload(FriendlyByteBuf buf) {
 		this(buf.readBoolean());
 	}
 
-	private void write(FriendlyByteBuf buf) {
+	@Override
+	public void write(FriendlyByteBuf buf) {
 		buf.writeBoolean(visible);
 	}
 
 	@Override
-	public Type<VisibilityPayload> type() {
+	public PacketType<VisibilityPayload> getType() {
 		return TYPE;
 	}
 }

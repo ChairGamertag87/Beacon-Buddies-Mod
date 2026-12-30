@@ -2,24 +2,25 @@ package com.chairgamertag87.beaconbuddies.network;
 
 import com.chairgamertag87.beaconbuddies.BeaconBuddies;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketType;
 
-public record ChatSendPayload(String text) implements CustomPacketPayload {
-	public static final Type<ChatSendPayload> TYPE = new Type<>(BeaconBuddies.id("chat_send"));
-	public static final StreamCodec<FriendlyByteBuf, ChatSendPayload> CODEC = CustomPacketPayload.codec(ChatSendPayload::write, ChatSendPayload::new);
+import net.minecraft.network.FriendlyByteBuf;
+
+public record ChatSendPayload(String text) implements FabricPacket {
+	public static final PacketType<ChatSendPayload> TYPE = PacketType.create(BeaconBuddies.id("chat_send"), ChatSendPayload::new);
 
 	private ChatSendPayload(FriendlyByteBuf buf) {
 		this(buf.readUtf(256));
 	}
 
-	private void write(FriendlyByteBuf buf) {
+	@Override
+	public void write(FriendlyByteBuf buf) {
 		buf.writeUtf(text, 256);
 	}
 
 	@Override
-	public Type<ChatSendPayload> type() {
+	public PacketType<ChatSendPayload> getType() {
 		return TYPE;
 	}
 }

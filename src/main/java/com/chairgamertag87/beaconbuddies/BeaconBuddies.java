@@ -1,6 +1,5 @@
 package com.chairgamertag87.beaconbuddies;
 
-import com.chairgamertag87.beaconbuddies.network.BuddiesPayloads;
 import com.chairgamertag87.beaconbuddies.server.BuddiesServer;
 
 import net.fabricmc.api.ModInitializer;
@@ -17,11 +16,10 @@ public class BeaconBuddies implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		BuddiesPayloads.register();
 		BuddiesServer.init();
 	}
 
 	public static ResourceLocation id(String path) {
-		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+		return new ResourceLocation(MOD_ID, path);
 	}
 }

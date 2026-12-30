@@ -7,6 +7,8 @@ import com.google.gson.JsonParseException;
 
 import net.fabricmc.loader.api.FabricLoader;
 
+import net.minecraft.util.Mth;
+
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -116,7 +118,7 @@ public final class BuddiesConfig {
 		if (hudPosition == null) {
 			hudPosition = HudPosition.TOP_RIGHT;
 		}
-		maxRows = Math.clamp(maxRows, MIN_ROWS, MAX_ROWS);
+		maxRows = Mth.clamp(maxRows, MIN_ROWS, MAX_ROWS);
 		if (relayUrl == null || relayUrl.isBlank()) {
 			relayUrl = DEFAULT_RELAY_URL;
 		}

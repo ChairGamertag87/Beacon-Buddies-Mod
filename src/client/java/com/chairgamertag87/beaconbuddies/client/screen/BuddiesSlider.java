@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
@@ -37,11 +38,11 @@ public class BuddiesSlider extends AbstractWidget {
 		Component text = label.apply(current);
 		setMessage(text);
 		boolean highlighted = isHoveredOrFocused();
-		graphics.fill(getX(), getY(), getRight(), getBottom(), highlighted ? BuddiesButton.BG_HOVER : BuddiesButton.BG);
+		graphics.fill(getX(), getY(), getX() + width, getY() + height, highlighted ? BuddiesButton.BG_HOVER : BuddiesButton.BG);
 
 		int fillRight = getX() + Math.round((width - 1) * (current - min) / (float) (max - min));
-		graphics.fill(getX(), getY(), fillRight, getBottom(), FILL);
-		graphics.fill(fillRight - 1, getY(), fillRight + 1, getBottom(), BuddiesHud.ACCENT);
+		graphics.fill(getX(), getY(), fillRight, getY() + height, FILL);
+		graphics.fill(fillRight - 1, getY(), fillRight + 1, getY() + height, BuddiesHud.ACCENT);
 		graphics.renderOutline(getX(), getY(), width, height, highlighted ? BuddiesButton.BORDER_HOVER : BuddiesHud.BORDER);
 
 		Font font = Minecraft.getInstance().font;
@@ -59,7 +60,7 @@ public class BuddiesSlider extends AbstractWidget {
 	}
 
 	private void setFromMouse(double mouseX) {
-		double ratio = Math.clamp((mouseX - getX()) / (width - 1), 0.0, 1.0);
+		double ratio = Mth.clamp((mouseX - getX()) / (width - 1), 0.0, 1.0);
 		int next = min + (int) Math.round(ratio * (max - min));
 		if (next != value.getAsInt()) {
 			onChange.accept(next);

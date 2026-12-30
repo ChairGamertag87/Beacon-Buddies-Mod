@@ -48,11 +48,11 @@ public final class BuddiesSession {
 	}
 
 	public static void init() {
-		ClientPlayNetworking.registerGlobalReceiver(PolicyPayload.TYPE, (payload, context) -> onPolicy(payload));
-		ClientPlayNetworking.registerGlobalReceiver(SyncPayload.TYPE, (payload, context) -> SERVER.onSync(payload));
-		ClientPlayNetworking.registerGlobalReceiver(DeathPayload.TYPE, (payload, context) -> SERVER.onDeath(payload));
-		ClientPlayNetworking.registerGlobalReceiver(GroupPayload.TYPE, (payload, context) -> onGroup(payload));
-		ClientPlayNetworking.registerGlobalReceiver(ChatPayload.TYPE, (payload, context) -> {
+		ClientPlayNetworking.registerGlobalReceiver(PolicyPayload.TYPE, (payload, player, sender) -> onPolicy(payload));
+		ClientPlayNetworking.registerGlobalReceiver(SyncPayload.TYPE, (payload, player, sender) -> SERVER.onSync(payload));
+		ClientPlayNetworking.registerGlobalReceiver(DeathPayload.TYPE, (payload, player, sender) -> SERVER.onDeath(payload));
+		ClientPlayNetworking.registerGlobalReceiver(GroupPayload.TYPE, (payload, player, sender) -> onGroup(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ChatPayload.TYPE, (payload, player, sender) -> {
 			if (source() == Source.SERVER && isEnabled()) {
 				showChat(payload.name(), payload.text());
 			}
@@ -331,7 +331,7 @@ public final class BuddiesSession {
 
 	private static void showChat(String name, String text) {
 		showSystem(Component.translatable("beaconbuddies.chat.message",
-				Component.literal(clean(name)).withColor(BuddiesHud.ACCENT & 0xFFFFFF), clean(text)));
+				Component.literal(clean(name)).withStyle(style -> style.withColor(BuddiesHud.ACCENT & 0xFFFFFF)), clean(text)));
 	}
 
 	private static void showSystem(Component text) {

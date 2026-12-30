@@ -41,12 +41,12 @@ public final class BuddiesServer {
 			}
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(VisibilityPayload.TYPE, (payload, context) ->
-				with(context.server(), active -> active.setVisible(context.player(), payload.visible())));
-		ServerPlayNetworking.registerGlobalReceiver(GroupActionPayload.TYPE, (payload, context) ->
-				with(context.server(), active -> active.act(context.player(), payload)));
-		ServerPlayNetworking.registerGlobalReceiver(ChatSendPayload.TYPE, (payload, context) ->
-				with(context.server(), active -> active.chat(context.player(), payload.text())));
+		ServerPlayNetworking.registerGlobalReceiver(VisibilityPayload.TYPE, (payload, player, sender) ->
+				with(player.level().getServer(), active -> active.setVisible(player, payload.visible())));
+		ServerPlayNetworking.registerGlobalReceiver(GroupActionPayload.TYPE, (payload, player, sender) ->
+				with(player.level().getServer(), active -> active.act(player, payload)));
+		ServerPlayNetworking.registerGlobalReceiver(ChatSendPayload.TYPE, (payload, player, sender) ->
+				with(player.level().getServer(), active -> active.chat(player, payload.text())));
 	}
 
 	private static void with(MinecraftServer server, Consumer<ServerLink> action) {

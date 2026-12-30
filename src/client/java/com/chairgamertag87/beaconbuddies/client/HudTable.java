@@ -59,7 +59,7 @@ public final class HudTable {
 
 	private static double scaleOf(ClientLevel level, String dimension) {
 		return level.registryAccess().registry(Registries.DIMENSION_TYPE)
-				.flatMap(types -> types.getOptional(ResourceLocation.parse(dimension)))
+				.flatMap(types -> types.getOptional(new ResourceLocation(dimension)))
 				.map(DimensionType::coordinateScale)
 				.orElse(dimension.equals(DimensionNames.NETHER) ? PortalRoute.NETHER_SCALE : PortalRoute.OVERWORLD_SCALE);
 	}

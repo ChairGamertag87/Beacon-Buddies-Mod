@@ -17,7 +17,7 @@ final class DeathBook {
 
 	record Death(BuddyData where, long expiresAt) {
 		int secondsLeft(long now) {
-			return (int) Math.max(1, Math.ceilDiv(expiresAt - now, 1000L));
+			return (int) Math.max(1, -Math.floorDiv(now - expiresAt, 1000L));
 		}
 	}
 

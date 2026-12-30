@@ -31,7 +31,7 @@ public class BuddiesButton extends AbstractWidget {
 		Component text = label.get();
 		setMessage(text);
 		boolean highlighted = active && isHoveredOrFocused();
-		graphics.fill(getX(), getY(), getRight(), getBottom(), !active ? BG_DISABLED : highlighted ? BG_HOVER : BG);
+		graphics.fill(getX(), getY(), getX() + width, getY() + height, !active ? BG_DISABLED : highlighted ? BG_HOVER : BG);
 		graphics.renderOutline(getX(), getY(), width, height, highlighted ? BORDER_HOVER : BuddiesHud.BORDER);
 
 		Font font = Minecraft.getInstance().font;

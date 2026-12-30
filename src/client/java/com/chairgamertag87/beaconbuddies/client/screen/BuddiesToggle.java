@@ -40,10 +40,10 @@ public class BuddiesToggle extends AbstractWidget {
 		Font font = Minecraft.getInstance().font;
 		graphics.drawString(font, label, getX(), getY() + (height - font.lineHeight) / 2 + 1, active ? BuddiesHud.TEXT : BuddiesHud.MUTED, true);
 
-		int left = getRight() - SWITCH_WIDTH;
+		int left = getX() + width - SWITCH_WIDTH;
 		int top = getY() + (height - SWITCH_HEIGHT) / 2;
-		int knobLeft = on ? getRight() - KNOB_WIDTH - 1 : left + 1;
-		graphics.fill(left, top, getRight(), top + SWITCH_HEIGHT, !active ? BuddiesButton.BG_DISABLED : on ? ON_BG : OFF_BG);
+		int knobLeft = on ? getX() + width - KNOB_WIDTH - 1 : left + 1;
+		graphics.fill(left, top, getX() + width, top + SWITCH_HEIGHT, !active ? BuddiesButton.BG_DISABLED : on ? ON_BG : OFF_BG);
 		graphics.fill(knobLeft, top + 1, knobLeft + KNOB_WIDTH, top + SWITCH_HEIGHT - 1, active ? KNOB : OFF_BG);
 		graphics.renderOutline(left - 1, top - 1, SWITCH_WIDTH + 2, SWITCH_HEIGHT + 2, highlighted ? BuddiesButton.BORDER_HOVER : BuddiesHud.BORDER);
 	}

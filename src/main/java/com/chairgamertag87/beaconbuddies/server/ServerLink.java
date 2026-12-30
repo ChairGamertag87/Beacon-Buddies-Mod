@@ -9,10 +9,10 @@ import com.chairgamertag87.beaconbuddies.network.GroupPayload;
 import com.chairgamertag87.beaconbuddies.network.PolicyPayload;
 import com.chairgamertag87.beaconbuddies.network.SyncPayload;
 
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameRules;
@@ -285,8 +285,8 @@ final class ServerLink {
 		player.sendSystemMessage(Component.translatable("beaconbuddies.group." + key, args));
 	}
 
-	private static void send(ServerPlayer player, CustomPacketPayload payload) {
-		if (ServerPlayNetworking.canSend(player, payload.type())) {
+	private static void send(ServerPlayer player, FabricPacket payload) {
+		if (ServerPlayNetworking.canSend(player, payload.getType())) {
 			ServerPlayNetworking.send(player, payload);
 		}
 	}

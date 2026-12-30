@@ -138,7 +138,7 @@ public final class RelayLink {
 	private static void joinMojang(String serverId) throws Exception {
 		Minecraft client = Minecraft.getInstance();
 		User user = client.getUser();
-		client.getMinecraftSessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+		client.getMinecraftSessionService().joinServer(user.getGameProfile(), user.getAccessToken(), serverId);
 	}
 
 	private static boolean isOnServer(Minecraft client, UUID uuid, String name) {

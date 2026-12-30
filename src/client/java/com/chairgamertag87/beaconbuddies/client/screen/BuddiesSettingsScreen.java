@@ -184,8 +184,8 @@ public class BuddiesSettingsScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(graphics, mouseX, mouseY, partialTick);
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		renderBackground(graphics);
 		int right = panelLeft + panelWidth;
 		BuddiesHud.drawTitleBar(graphics, font, panelLeft, right, panelTop, Component.translatable("beaconbuddies.hud.title"), title);
 		graphics.fill(panelLeft, panelTop + BuddiesHud.TITLE_HEIGHT, right, panelTop + panelHeight, PANEL_BG);
@@ -201,7 +201,7 @@ public class BuddiesSettingsScreen extends Screen {
 			drawLabel(graphics, label.text(), label.x(), label.y(), BuddiesHud.TEXT);
 		}
 		if (!glow.active) {
-			int y = glow.getBottom() + 1;
+			int y = glow.getY() + glow.getHeight() + 1;
 			for (FormattedCharSequence line : font.split(Component.translatable("beaconbuddies.setting.glow.locked"), columnWidth)) {
 				graphics.drawString(font, line, rightColumn, y, BuddiesHud.MUTED, true);
 				y += font.lineHeight;
@@ -210,6 +210,7 @@ public class BuddiesSettingsScreen extends Screen {
 		if (showPreview) {
 			drawPreview(graphics, optionsTop + ROW_STEP * OPTION_ROWS);
 		}
+		super.render(graphics, mouseX, mouseY, partialTick);
 	}
 
 	private void drawLabel(GuiGraphics graphics, Component text, int x, int y, int color) {

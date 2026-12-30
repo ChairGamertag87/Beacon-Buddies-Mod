@@ -7,8 +7,8 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 
 import java.util.List;
@@ -105,7 +105,7 @@ public final class BuddiesHud {
 				if (!effect.showIcon()) {
 					continue;
 				}
-				if (effect.getEffect().value().isBeneficial()) {
+				if (effect.getEffect().isBeneficial()) {
 					beneficial = true;
 				} else {
 					harmful = true;
@@ -131,9 +131,9 @@ public final class BuddiesHud {
 		return row.distance() < 200 ? MID : FAR;
 	}
 
-	private static PlayerSkin skinOf(ClientPacketListener connection, UUID uuid) {
+	private static ResourceLocation skinOf(ClientPacketListener connection, UUID uuid) {
 		PlayerInfo info = connection != null ? connection.getPlayerInfo(uuid) : null;
-		return info != null ? info.getSkin() : DefaultPlayerSkin.get(uuid);
+		return info != null ? info.getSkinLocation() : DefaultPlayerSkin.getDefaultSkin(uuid);
 	}
 
 	private static void drawDiamond(GuiGraphics graphics, int cx, int cy) {

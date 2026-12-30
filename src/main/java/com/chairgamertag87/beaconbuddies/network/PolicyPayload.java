@@ -2,27 +2,28 @@ package com.chairgamertag87.beaconbuddies.network;
 
 import com.chairgamertag87.beaconbuddies.BeaconBuddies;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
+import net.fabricmc.fabric.api.networking.v1.PacketType;
 
-public record PolicyPayload(int protocol, boolean enabled, boolean glowAllowed) implements CustomPacketPayload {
+import net.minecraft.network.FriendlyByteBuf;
+
+public record PolicyPayload(int protocol, boolean enabled, boolean glowAllowed) implements FabricPacket {
 	public static final int PROTOCOL = 1;
-	public static final Type<PolicyPayload> TYPE = new Type<>(BeaconBuddies.id("policy"));
-	public static final StreamCodec<FriendlyByteBuf, PolicyPayload> CODEC = CustomPacketPayload.codec(PolicyPayload::write, PolicyPayload::new);
+	public static final PacketType<PolicyPayload> TYPE = PacketType.create(BeaconBuddies.id("policy"), PolicyPayload::new);
 
 	private PolicyPayload(FriendlyByteBuf buf) {
 		this(buf.readVarInt(), buf.readBoolean(), buf.readBoolean());
 	}
 
-	private void write(FriendlyByteBuf buf) {
+	@Override
+	public void write(FriendlyByteBuf buf) {
 		buf.writeVarInt(protocol);
 		buf.writeBoolean(enabled);
 		buf.writeBoolean(glowAllowed);
 	}
 
 	@Override
-	public Type<PolicyPayload> type() {
+	public PacketType<PolicyPayload> getType() {
 		return TYPE;
 	}
 }
