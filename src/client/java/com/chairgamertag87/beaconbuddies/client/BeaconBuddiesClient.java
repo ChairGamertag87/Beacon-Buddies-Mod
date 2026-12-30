@@ -26,7 +26,7 @@ public class BeaconBuddiesClient implements ClientModInitializer {
 		BuddiesConfig.load();
 
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-				"key.beaconbuddies.menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_G, KEY_CATEGORY));
+				"key.beaconbuddies.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_G, KEY_CATEGORY));
 
 		BuddiesSession.init();
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> BuddiesSession.onJoin(client));
