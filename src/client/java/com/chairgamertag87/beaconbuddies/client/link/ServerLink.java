@@ -68,6 +68,7 @@ public final class ServerLink {
 		if (isAccepted()) {
 			buddies = payload.buddies().stream()
 					.map(data -> new Buddy(data.uuid(), data.name(), data.x(), data.y(), data.z(), data.dimension()))
+					.filter(Buddy::isValid)
 					.collect(Collectors.toUnmodifiableMap(Buddy::uuid, buddy -> buddy, (a, b) -> b));
 		}
 	}
@@ -77,6 +78,9 @@ public final class ServerLink {
 			return;
 		}
 		BuddyData where = payload.where();
+		if (!Double.isFinite(where.x()) || !Double.isFinite(where.y()) || !Double.isFinite(where.z())) {
+			return;
+		}
 		Map<UUID, DeathMarker> updated = new HashMap<>(deaths);
 		if (payload.secondsLeft() <= 0) {
 			updated.remove(where.uuid());

@@ -138,6 +138,12 @@ public class BuddiesSettingsScreen extends Screen {
 	}
 
 	private Component connectionStatus() {
+		if (BuddiesSession.isRelayRejected()) {
+			return Component.translatable("beaconbuddies.screen.connection.rejected");
+		}
+		if (BuddiesSession.isRelayUrlInvalid()) {
+			return Component.translatable("beaconbuddies.screen.connection.bad_url");
+		}
 		if (BuddiesSession.isRelayDown()) {
 			return Component.translatable("beaconbuddies.setting.offline");
 		}

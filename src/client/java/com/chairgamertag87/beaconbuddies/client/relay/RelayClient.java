@@ -5,10 +5,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.authlib.exceptions.AuthenticationUnavailableException;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import java.net.URI;
+import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.time.Duration;
@@ -27,6 +28,7 @@ public class RelayClient {
 	private static final int PROTOCOL_VERSION = 1;
 	private static final long MIN_RETRY_SECONDS = 5;
 	private static final long MAX_RETRY_SECONDS = 60;
+	private static final long READY_TIMEOUT_SECONDS = 30;
 	private static final int CLOSE_REJECTED = 1008;
 	private static final int CLOSE_OVERLOADED = 1013;
 	private static final String CLIENT_VERSION = FabricLoader.getInstance().getModContainer(BeaconBuddies.MOD_ID)
@@ -48,7 +50,7 @@ public class RelayClient {
 	}
 
 	public interface Authenticator {
-		void join(String challenge) throws Exception;
+		void join(String serverId) throws Exception;
 	}
 
 	private static final ScheduledExecutorService SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -186,7 +188,7 @@ public class RelayClient {
 		try {
 			connecting = http().newWebSocketBuilder()
 					.connectTimeout(Duration.ofSeconds(10))
-					.buildAsync(URI.create(url.trim()), new SocketListener());
+					.buildAsync(RelaySecurity.parseUrl(url), new SocketListener());
 		} catch (IllegalArgumentException e) {
 			failInvalidUrl(e);
 			return;
@@ -218,7 +220,23 @@ public class RelayClient {
 				sendChain = CompletableFuture.completedFuture(null);
 			}
 			send(helloJson);
+			SCHEDULER.schedule(() -> dropIfNotReady(ws), READY_TIMEOUT_SECONDS, TimeUnit.SECONDS);
 		});
+	}
+
+	private void dropIfNotReady(WebSocket ws) {
+		synchronized (this) {
+			if (ws != socket || ready) {
+				return;
+			}
+		}
+		drop(ws, new IOException("no answer from the relay"));
+	}
+
+	private void drop(WebSocket ws, Exception reason) {
+		logFailure(reason);
+		ws.abort();
+		onSocketClosed(ws, -1);
 	}
 
 	private synchronized void failInvalidUrl(Throwable error) {
@@ -316,7 +334,12 @@ public class RelayClient {
 				return;
 			}
 			try {
-				authenticator.join(challenge);
+				authenticator.join(RelaySecurity.serverId(challenge));
+			} catch (AuthenticationUnavailableException e) {
+				if (isCurrent(target)) {
+					drop(target, e);
+				}
+				return;
 			} catch (Exception e) {
 				if (isCurrent(target)) {
 					BeaconBuddies.LOGGER.warn("Minecraft account check failed: {}", e.getMessage());
@@ -358,13 +381,16 @@ public class RelayClient {
 		for (JsonElement element : players) {
 			try {
 				JsonObject p = element.getAsJsonObject();
-				buddies.add(new Buddy(
+				Buddy buddy = new Buddy(
 						UUID.fromString(p.get("uuid").getAsString()),
 						p.get("name").getAsString(),
 						p.get("x").getAsDouble(),
 						p.get("y").getAsDouble(),
 						p.get("z").getAsDouble(),
-						p.get("dim").getAsString()));
+						p.get("dim").getAsString());
+				if (buddy.isValid()) {
+					buddies.add(buddy);
+				}
 			} catch (RuntimeException e) {
 				BeaconBuddies.LOGGER.warn("Joueur invalide ignoré : {}", element);
 			}

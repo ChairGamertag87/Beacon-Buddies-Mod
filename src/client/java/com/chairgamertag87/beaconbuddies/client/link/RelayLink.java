@@ -30,6 +30,7 @@ public final class RelayLink {
 	private RelayClient relay;
 	private String room;
 	private boolean active;
+	private boolean paused;
 	private Map<UUID, Buddy> buddies = Map.of();
 	private int tickCounter;
 	private int posIdleTicks;
@@ -71,7 +72,19 @@ public final class RelayLink {
 
 	public void tick(Minecraft client) {
 		LocalPlayer player = client.player;
-		if (!active || player == null || client.level == null) {
+		if (relay == null || player == null || client.level == null) {
+			return;
+		}
+		boolean hidden = player.isSpectator() || player.isInvisible();
+		if (hidden != paused) {
+			paused = hidden;
+			buddies = Map.of();
+			lastDimension = null;
+			if (relay.isOpen()) {
+				relay.sendState(!hidden);
+			}
+		}
+		if (!active || paused) {
 			return;
 		}
 		String dimension = client.level.dimension().identifier().toString();
@@ -111,7 +124,7 @@ public final class RelayLink {
 	}
 
 	public boolean canChat() {
-		return active && relay.supportsChat();
+		return active && !paused && relay.supportsChat();
 	}
 
 	public void sendChat(String text) {
@@ -122,10 +135,10 @@ public final class RelayLink {
 		return buddies;
 	}
 
-	private static void joinMojang(String challenge) throws Exception {
+	private static void joinMojang(String serverId) throws Exception {
 		Minecraft client = Minecraft.getInstance();
 		User user = client.getUser();
-		client.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), challenge);
+		client.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
 	}
 
 	private static boolean isOnServer(Minecraft client, UUID uuid, String name) {
@@ -146,7 +159,7 @@ public final class RelayLink {
 
 		@Override
 		public void onConnected() {
-			run(() -> owner.sendState(true));
+			run(() -> owner.sendState(!paused));
 		}
 
 		@Override
@@ -157,11 +170,11 @@ public final class RelayLink {
 		@Override
 		public void onState(boolean enabled) {
 			run(() -> {
-				if (enabled == active) {
+				if (!enabled && !paused) {
+					deactivate();
 					return;
 				}
-				if (!enabled) {
-					deactivate();
+				if (active) {
 					return;
 				}
 				active = true;
@@ -178,7 +191,7 @@ public final class RelayLink {
 		@Override
 		public void onSync(List<Buddy> list) {
 			run(() -> {
-				if (active) {
+				if (active && !paused) {
 					buddies = list.stream()
 							.filter(buddy -> isOnServer(Minecraft.getInstance(), buddy.uuid(), buddy.name()))
 							.collect(Collectors.toUnmodifiableMap(Buddy::uuid, buddy -> buddy, (a, b) -> b));

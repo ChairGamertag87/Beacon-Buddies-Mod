@@ -203,6 +203,14 @@ public final class BuddiesSession {
 		return "beaconbuddies.status." + status.name().toLowerCase(Locale.ROOT);
 	}
 
+	public static boolean isRelayRejected() {
+		return source() == Source.RELAY && RELAY.isRejected();
+	}
+
+	public static boolean isRelayUrlInvalid() {
+		return source() == Source.RELAY && RELAY.isUrlInvalid();
+	}
+
 	public static boolean isRelayDown() {
 		return source() == Source.RELAY && RELAY.isDown();
 	}

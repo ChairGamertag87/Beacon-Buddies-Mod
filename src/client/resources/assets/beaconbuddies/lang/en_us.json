@@ -51,8 +51,6 @@
 	"beaconbuddies.group.no_invite": "No pending invite from %s",
 	"beaconbuddies.group.cannot_kick": "You cannot remove %s from the group",
 	"beaconbuddies.group.no_group": "You are not in a group",
-	"beaconbuddies.hud.column.player": "Player",
-	"beaconbuddies.hud.column.distance": "Dist.",
 	"beaconbuddies.status.blocked": "Beacon Buddies: this server does not allow the mod, it is off here",
 	"beaconbuddies.status.incompatible": "Beacon Buddies: this server uses another version of the mod",
 	"beaconbuddies.status.waiting": "Beacon Buddies: still connecting, try again in a moment",
@@ -93,5 +91,7 @@
 	"beaconbuddies.screen.group.code": "Group %s",
 	"beaconbuddies.screen.group.none": "No group",
 	"beaconbuddies.screen.group.everyone": "Everyone together",
-	"beaconbuddies.screen.group.members": "Group of %s"
+	"beaconbuddies.screen.group.members": "Group of %s",
+	"beaconbuddies.screen.connection.rejected": "Account not verified",
+	"beaconbuddies.screen.connection.bad_url": "Invalid relay address"
 }
