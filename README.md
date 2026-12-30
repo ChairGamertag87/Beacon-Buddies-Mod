@@ -1,6 +1,6 @@
 # Beacon Buddies
 
-Find your friends at a glance. A Fabric mod for Minecraft **26.4.1** that puts a beacon beam on every friend, with their distance. It works as soon as it is installed, and shows nothing at all when no friend is around.
+Find your friends at a glance. A Fabric mod for Minecraft **1.21.11** that puts a beacon beam on every friend, with their distance. It works as soon as it is installed, and shows nothing at all when no friend is around.
 
 [Version française](#version-française)
 
@@ -15,7 +15,7 @@ Find your friends at a glance. A Fabric mod for Minecraft **26.4.1** that puts a
 
 ## Installation
 
-Requires [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer, [Fabric API](https://modrinth.com/mod/fabric-api) and Java 25. The same `.jar` goes in the `mods` folder of the client and of the server.
+Requires [Fabric Loader](https://fabricmc.net/use/) 0.17.3 or newer, [Fabric API](https://modrinth.com/mod/fabric-api) and Java 21. The same `.jar` goes in the `mods` folder of the client and of the server.
 
 | Setup | What happens |
 |---|---|
