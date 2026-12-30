@@ -19,7 +19,7 @@ import java.util.Map;
 public final class BuddiesConfig {
 	public static final int MIN_ROWS = 3;
 	public static final int MAX_ROWS = 15;
-	public static final String DEFAULT_RELAY_URL = "wss://beaconbuddies.habibiserver.dev/beaconbuddies";
+	public static final String DEFAULT_RELAY_URL = "wss://relay.beaconbuddies.fr/beaconbuddies";
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 

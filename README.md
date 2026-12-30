@@ -88,7 +88,7 @@ For example, `config/beaconbuddies-defaults.json`:
 | `deathMarkers` | `true` | Shared death markers |
 | `glow` | `true` | Glowing outline, only where the server allows it |
 | `relayEnabled` | `true` | Allow the fallback relay. `false` means the mod only works on servers that have it. |
-| `relayUrl` | `"wss://beaconbuddies.habibiserver.dev/beaconbuddies"` | Address of the relay. It must start with `wss://` (`ws://` only works on localhost). |
+| `relayUrl` | `"wss://relay.beaconbuddies.fr/beaconbuddies"` | Address of the relay. It must start with `wss://` (`ws://` only works on localhost). |
 | `relayGroups` | `{}` | Groups the player created or joined, by server address. Filled in by the mod and ignored in the defaults file: do not ship it. |
 
 ### Server file
